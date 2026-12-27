@@ -4,6 +4,7 @@ import "./globals.css"
 import { Footer } from "@/components/footer"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Navbar } from "@/components/navbar"
+import { BechedawAssistant } from "@/components/bechedaw-assistant"
 import { cn } from "@/lib/utils"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -42,6 +43,7 @@ export default function RootLayout({
           <Navbar />
           {children}
           <Footer />
+          <BechedawAssistant />
         </ThemeProvider>
       </body>
     </html>

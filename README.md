@@ -7,11 +7,13 @@ Bechedaw.com is a community marketplace for buying and selling pre-owned goods. 
 - Marketplace home page with responsive navigation and footer.
 - Buyer and seller registration, login, and Better Auth sessions.
 - Authenticated API requests using short-lived Better Auth JWTs.
-- Seller approval gate and seller dashboard overview.
+- Admin, buyer, and seller dashboards with seller approval gates.
+- Public listing search, category, condition, location, price, and sort controls with server pagination.
 - Seller listing creation, editing, inventory, profile, sales, and purchase pages.
-- Validated profile and listing image upload routes.
+- Admin management for users, sellers, applications, listings, categories, orders, payments, transactions, and reviews.
+- Validated profile and listing image upload routes, plus the Bechedaw Assistant chat UI.
 
-The Client uses the Express REST API at `http://localhost:5000` by default. The API URL is defined in `lib/server-api.ts`.
+The Client uses the Express REST API at `http://localhost:5000` by default. Set `NEXT_PUBLIC_SERVER_API_URL` to use another API origin.
 
 ## Technology
 
@@ -29,7 +31,7 @@ npm install
 npm run dev
 ```
 
-The Client expects environment variables named `MONGODB_URI`, `BETTER_AUTH_URL`, and `IMGBB_API_KEY`. Google sign-in configuration uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Keep credentials in a local environment file and do not commit them.
+Copy `.env.example` to `.env.local` and set the required values. Keep real credentials out of Git. Google Login is optional and intentionally postponed.
 
 Useful checks:
 
@@ -45,4 +47,4 @@ npm run build
 - `hooks/` — session-related React hooks.
 - `lib/` — Better Auth configuration, API client, and validation helpers.
 
-The backend is maintained separately from this Client repository.
+The Express backend is maintained separately in `D:\project\full-project\Bechedaw.com-Server`. See that repository's README for Server setup.

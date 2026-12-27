@@ -1,4 +1,5 @@
-export const SERVER_API_URL = "http://localhost:5000"
+export const SERVER_API_URL =
+  process.env.NEXT_PUBLIC_SERVER_API_URL ?? "http://localhost:5000"
 
 export type ApiQueryValue = string | number | boolean | null | undefined
 export type ApiQuery = Record<string, ApiQueryValue>
@@ -7,6 +8,7 @@ export interface ApiFetchOptions {
   method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"
   body?: unknown
   query?: ApiQuery
+  includeAuth?: boolean
 }
 
 export class ApiError extends Error {
@@ -41,7 +43,7 @@ export async function apiFetch<T = unknown>(
   path: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {
-  const { method = "GET", body, query } = options
+  const { method = "GET", body, query, includeAuth = true } = options
 
   const url = new URL(path, SERVER_API_URL)
   if (query) {
@@ -53,7 +55,7 @@ export async function apiFetch<T = unknown>(
   }
 
   const headers: Record<string, string> = {}
-  const token = await getAccessToken()
+  const token = includeAuth ? await getAccessToken() : null
   if (token) {
     headers.Authorization = `Bearer ${token}`
   }
@@ -168,6 +170,8 @@ export interface Listing {
   views?: number | null
   createdAt?: string | Date | null
   sellerId?: string | null
+  sellerName?: string | null
+  seller?: unknown
 }
 
 export interface Order {
