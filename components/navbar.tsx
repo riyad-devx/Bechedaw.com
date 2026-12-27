@@ -34,7 +34,6 @@ const LOGIN_HREF = "/login"
 const REGISTER_HREF = "/register"
 const BROWSE_HREF = "/browse"
 const ORDERS_HREF = "/dashboard/user/orders"
-const PROFILE_SETTINGS_HREF = "/dashboard/settings"
 
 type NavbarUser = {
   name?: string | null
@@ -71,24 +70,30 @@ function getRoleDetails(user: NavbarUser | undefined) {
 
   if (role === "admin") {
     return {
+      isAdmin: true,
       isSeller: false,
       dashboardHref: "/dashboard/admin",
       dashboardLabel: "Admin Dashboard",
+      profileHref: "/dashboard/admin/profile",
     }
   }
 
   if (role === "seller") {
     return {
+      isAdmin: false,
       isSeller: true,
       dashboardHref: "/dashboard/seller",
       dashboardLabel: "Seller Dashboard",
+      profileHref: "/dashboard/seller/profile",
     }
   }
 
   return {
+    isAdmin: false,
     isSeller: false,
     dashboardHref: "/dashboard/user",
     dashboardLabel: "User Dashboard",
+    profileHref: "/dashboard/user/profile",
   }
 }
 
@@ -184,6 +189,8 @@ function SearchForm({
 function AccountMenuLinks({
   dashboardHref,
   dashboardLabel,
+  profileHref,
+  isAdmin,
   isSeller,
   isSigningOut,
   onNavigate,
@@ -191,6 +198,8 @@ function AccountMenuLinks({
 }: {
   dashboardHref: string
   dashboardLabel: string
+  profileHref: string
+  isAdmin: boolean
   isSeller: boolean
   isSigningOut: boolean
   onNavigate: () => void
@@ -229,14 +238,14 @@ function AccountMenuLinks({
             My Purchases
           </Link>
         </>
-      ) : (
+      ) : !isAdmin ? (
         <Link href={ORDERS_HREF} onClick={onNavigate} className={menuItemClass}>
           <ShoppingBag aria-hidden className={menuIconClass} />
           My Orders
         </Link>
-      )}
+      ) : null}
       <Link
-        href={isSeller ? "/dashboard/seller/profile" : PROFILE_SETTINGS_HREF}
+        href={profileHref}
         onClick={onNavigate}
         className={menuItemClass}
       >
@@ -280,6 +289,8 @@ function ProfileMenu({
   user,
   dashboardHref,
   dashboardLabel,
+  profileHref,
+  isAdmin,
   isSeller,
   isSigningOut,
   onSignOut,
@@ -287,6 +298,8 @@ function ProfileMenu({
   user: NavbarUser
   dashboardHref: string
   dashboardLabel: string
+  profileHref: string
+  isAdmin: boolean
   isSeller: boolean
   isSigningOut: boolean
   onSignOut: () => void
@@ -358,6 +371,8 @@ function ProfileMenu({
           <AccountMenuLinks
             dashboardHref={dashboardHref}
             dashboardLabel={dashboardLabel}
+            profileHref={profileHref}
+            isAdmin={isAdmin}
             isSeller={isSeller}
             isSigningOut={isSigningOut}
             onNavigate={() => setOpen(false)}
@@ -379,7 +394,7 @@ export function Navbar() {
   } = authClient.useSession()
   const user = sessionData?.user as NavbarUser | undefined
   const showAuthSkeleton = isPending && !sessionError && !user
-  const { isSeller, dashboardHref, dashboardLabel } = getRoleDetails(user)
+  const { isAdmin, isSeller, dashboardHref, dashboardLabel, profileHref } = getRoleDetails(user)
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
@@ -487,6 +502,8 @@ export function Navbar() {
                 user={user}
                 dashboardHref={dashboardHref}
                 dashboardLabel={dashboardLabel}
+                profileHref={profileHref}
+                isAdmin={isAdmin}
                 isSeller={isSeller}
                 isSigningOut={isSigningOut}
                 onSignOut={handleSignOut}
@@ -590,6 +607,8 @@ export function Navbar() {
                   <AccountMenuLinks
                     dashboardHref={dashboardHref}
                     dashboardLabel={dashboardLabel}
+                    profileHref={profileHref}
+                    isAdmin={isAdmin}
                     isSeller={isSeller}
                     isSigningOut={isSigningOut}
                     onNavigate={closeMobileMenu}
