@@ -9,6 +9,7 @@ Bechedaw.com is a community marketplace for buying and selling pre-owned goods. 
 - Authenticated API requests using short-lived Better Auth JWTs.
 - Admin, buyer, and seller dashboards with seller approval gates.
 - Public listing search, category, condition, location, price, and sort controls with server pagination.
+- Listing detail page with category, seller rating, similar listings, wishlist toggles, and Stripe-backed Buy Now checkout.
 - Seller listing creation, editing, inventory, profile, sales, and purchase pages.
 - Admin management for users, sellers, applications, listings, categories, orders, payments, transactions, and reviews.
 - Validated profile and listing image upload routes, plus the Bechedaw Assistant chat UI.
@@ -37,6 +38,7 @@ Useful checks:
 
 ```bash
 npm run typecheck
+npm run lint
 npm run build
 ```
 
