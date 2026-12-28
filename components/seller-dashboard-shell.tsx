@@ -8,6 +8,7 @@ import {
   Package,
   Settings,
   ShoppingBag,
+  Star,
   TrendingUp,
 } from "lucide-react"
 
@@ -16,13 +17,11 @@ import { cn } from "@/lib/utils"
 
 const SELLER_NAV = [
   { label: "Overview", href: "/dashboard/seller", icon: LayoutDashboard },
+  { label: "Create Listing", href: "/dashboard/seller/create-listing", icon: Package },
   { label: "My Listings", href: "/dashboard/seller/my-listings", icon: Package },
   { label: "My Sales", href: "/dashboard/seller/my-sales", icon: TrendingUp },
-  {
-    label: "My Purchases",
-    href: "/dashboard/seller/my-purchases",
-    icon: ShoppingBag,
-  },
+  { label: "My Purchases", href: "/dashboard/seller/my-purchases", icon: ShoppingBag },
+  { label: "Reviews", href: "/dashboard/seller/reviews", icon: Star },
   { label: "Profile", href: "/dashboard/seller/profile", icon: Settings },
 ] as const
 
