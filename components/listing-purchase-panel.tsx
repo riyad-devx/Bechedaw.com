@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState, type FormEvent } from "react"
+import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Heart, ShieldCheck, Truck } from "lucide-react"
 
@@ -13,6 +14,7 @@ type PurchasePanelProps = {
 }
 
 export function ListingPurchasePanel({ listingId, price, isAvailable }: PurchasePanelProps) {
+  const router = useRouter()
   const [shippingAddress, setShippingAddress] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,26 +73,18 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
     setIsSubmitting(true)
     setError(null)
 
-    try {
-      const result = await apiFetch<{ checkoutUrl?: string }>("/api/payment/checkout", {
-        method: "POST",
-        body: { listingId, shippingAddress: shippingAddress.trim() },
-      })
-      if (!result.checkoutUrl) {
-        throw new Error("Payment session did not return a checkout link.")
-      }
-      window.location.assign(result.checkoutUrl)
-    } catch (err) {
-      const status = typeof err === "object" && err !== null && "status" in err
-        ? Number((err as { status?: unknown }).status)
-        : 0
-      if (status === 401) {
-        setError("Please sign in to complete your purchase.")
-      } else {
-        setError(err instanceof Error ? err.message : "Could not start checkout.")
-      }
+    const trimmedAddress = shippingAddress.trim()
+    if (trimmedAddress.length < 5) {
+      setError("Please enter a valid shipping address (at least 5 characters).")
       setIsSubmitting(false)
+      return
     }
+
+    // Navigate to checkout page with listing ID and pre-filled shipping address
+    router.push(
+      `/checkout/${encodeURIComponent(listingId)}?address=${encodeURIComponent(trimmedAddress)}`
+    )
+    setIsSubmitting(false)
   }
 
   return (

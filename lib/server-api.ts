@@ -356,5 +356,5 @@ export function isPaidOrder(order: Order): boolean {
 export function isPendingShipmentOrder(order: Order): boolean {
   const status =
     typeof order.status === "string" ? order.status.toLowerCase() : ""
-  return status === "shipped" || status === "pending_shipment"
+  const paymentStatus = typeof order.paymentStatus === "string" ? order.paymentStatus.toLowerCase() : ""; return (status === "confirmed" || status === "pending_shipment") && paymentStatus === "paid"
 }

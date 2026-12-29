@@ -1,128 +1,151 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { apiFetch } from "@/lib/server-api"
-import { cn } from "@/lib/utils"
+import Link from "next/link"
+
 import LoadingShimmer from "@/components/ui/shimmer-card"
 import { UserDashboardGate } from "@/components/user-dashboard-gate"
+import { apiFetch, formatDate, formatPrice } from "@/lib/server-api"
+import { cn } from "@/lib/utils"
 
 interface OrderItem {
-  id: string
+  id?: string
+  _id?: string
   title: string
   amount: number
   paymentStatus: string
   status: string
+  createdAt?: string
+}
+
+function badgeClass(status: string) {
+  const value = status.toLowerCase()
+  if (value === "delivered" || value === "paid") return "bg-[#1F4630] text-[#F7F3EA]"
+  if (value === "shipped" || value === "confirmed") return "bg-[#D9E5C6] text-[#14301F]"
+  if (value === "cancelled" || value === "failed" || value === "refunded") return "bg-[#8A2F1F]/12 text-[#8A2F1F]"
+  return "bg-[#14301F]/8 text-[#14301F]"
 }
 
 export default function UserOrdersPage() {
   const [orders, setOrders] = useState<OrderItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    let cancelled = false
+
     async function load() {
+      setIsLoading(true)
+      setError(null)
       try {
-        const result = await apiFetch<{ orders: OrderItem[] }>("/api/user/orders")
-        setOrders(result?.orders || [])
-        setIsLoading(false)
+        const result = await apiFetch<{ orders?: OrderItem[] }>("/api/user/orders")
+        if (cancelled) return
+        setOrders(result?.orders ?? [])
       } catch (err) {
+        if (cancelled) return
         setError(
           err instanceof Error
             ? err.message
             : "We couldn't load your orders. Please try again."
         )
-        setIsLoading(false)
+      } finally {
+        if (!cancelled) setIsLoading(false)
       }
     }
 
-    load()
-  }, [])
-
-  const tableSection = (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold text-[#14301F] mb-6">My Orders</h1>
-
-      {orders.length === 0 ? (
-        <p className="text-sm text-[#14301F]/70">No orders yet. Start browsing listings and make a purchase!</p>
-      ) : (
-        <table className="min-w-full divide-y divide-[#14301F]/10">
-          <thead>
-            <tr className="text-xs text-[#14301F]/70 bg-[#F7F3EA]">
-              <th className="p-4 text-left">Order</th>
-              <th className="p-4 text-left">Listing</th>
-              <th className="p-4 text-left">Amount</th>
-              <th className="p-4 text-left">Payment</th>
-              <th className="p-4 text-left">Status</th>
-              <th className="p-4 text-left">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {orders.map((order) => (
-              <tr key={order.id} className="hover:bg-[#F2E8D8] transition-colors">
-                <td className="p-4">{order.id.substring(0, 8)}...</td>
-                <td className="p-4">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-medium text-[#14301F]">{order.title}</span>
-                  </div>
-                </td>
-                <td className="p-4">${order.amount}</td>
-                <td className="p-4">
-                  <span className={cn(
-                    "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                    order.paymentStatus === "paid" ? "bg-[#10B981] text-white" : "bg-[#F59E0B] text-[#14301F]",
-                    order.paymentStatus === "failed" ? "bg-[#EF4444] text-white" : ""
-                  )}>
-                    {order.paymentStatus}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <span className={cn(
-                    "inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium",
-                    order.status === "delivered" ? "bg-[#10B981] text-white" : "bg-[#14301F] text-white",
-                    order.status === "shipped" ? "bg-[#F59E0B] text-[#14301F]" : ""
-                  )}>
-                    {order.status}
-                  </span>
-                </td>
-                <td className="p-4">
-                  <a
-                    href={`/dashboard/user/orders/${order.id}`}
-                    className="text-sm text-[#14301F] hover:underline"
-                  >
-                    View Details
-                  </a>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
-  )
+    void load()
+    return () => {
+      cancelled = true
+    }
+  }, [reloadKey])
 
   return (
     <UserDashboardGate>
-      <div>
-        {isLoading && (
-          <div className="p-8">
-            <div className="flex gap-4">
-              <LoadingShimmer className="h-6 w-40" />
-              <LoadingShimmer className="h-6 w-60" />
-              <LoadingShimmer className="h-6 w-80" />
-            </div>
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-2xl font-semibold text-[#14301F]">My Orders</h1>
+          <p className="mt-1 text-sm text-[#14301F]/65">
+            Track your purchases, confirm delivery, and review delivered items.
+          </p>
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-3" role="status" aria-busy="true">
+            <LoadingShimmer className="h-12 w-full" />
+            <LoadingShimmer className="h-14 w-full" />
+            <LoadingShimmer className="h-14 w-full" />
+          </div>
+        ) : error ? (
+          <div role="alert" className="rounded-2xl border border-[#8A2F1F]/20 bg-white p-6">
+            <p className="text-sm text-[#8A2F1F]">{error}</p>
+            <button
+              type="button"
+              onClick={() => setReloadKey((key) => key + 1)}
+              className="mt-4 rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : orders.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-[#14301F]/20 bg-white/70 p-8 text-center">
+            <p className="text-sm text-[#14301F]/70">No orders yet.</p>
+            <Link
+              href="/browse"
+              className="mt-4 inline-flex rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]"
+            >
+              Browse Listings
+            </Link>
+          </div>
+        ) : (
+          <div className="overflow-x-auto rounded-2xl border border-[#14301F]/10 bg-white/70">
+            <table className="min-w-full divide-y divide-[#14301F]/10 text-left text-sm">
+              <thead className="bg-[#F7F3EA] text-xs text-[#14301F]/70 uppercase">
+                <tr>
+                  <th className="p-4">Order</th>
+                  <th className="p-4">Listing</th>
+                  <th className="p-4">Amount</th>
+                  <th className="p-4">Payment</th>
+                  <th className="p-4">Status</th>
+                  <th className="p-4">Placed</th>
+                  <th className="p-4">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.map((order) => (
+                  <tr key={order.id ?? order._id} className="transition-colors hover:bg-[#F2E8D8]">
+                    <td className="p-4 font-mono text-xs text-[#14301F]/70">
+                      {((order.id ?? order._id)?.toString() ?? "---").slice(-8)}
+                    </td>
+                    <td className="p-4 font-medium text-[#14301F]">
+                      {order.title}
+                    </td>
+                    <td className="p-4 text-[#14301F]">৳{formatPrice(order.amount)}</td>
+                    <td className="p-4">
+                      <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize", badgeClass(order.paymentStatus))}>
+                        {order.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="p-4">
+                      <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize", badgeClass(order.status))}>
+                        {order.status}
+                      </span>
+                    </td>
+                    <td className="p-4 text-xs text-[#14301F]/65">{formatDate(order.createdAt)}</td>
+                    <td className="p-4">
+                      <Link
+                        href={`/dashboard/user/orders/${order.id}`}
+                        className="text-sm font-semibold text-[#1F4630] hover:underline"
+                      >
+                        View Details
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-
-        {error && (
-          <div className="p-8">
-            <p className="text-sm text-red-600">{error}</p>
-            <a href="/dashboard/user" className="mt-3 inline-block rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]">
-              Return to Dashboard
-            </a>
-          </div>
-        )}
-
-        {!isLoading && !error && tableSection}
       </div>
     </UserDashboardGate>
   )
