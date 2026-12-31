@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 
 import { LogoMark } from "@/components/logo-mark"
+import { useToast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
@@ -40,6 +41,7 @@ type NavbarUser = {
   email?: string | null
   image?: string | null
   role?: string | null
+  sellerStatus?: string | null
 }
 
 const focusRingClass =
@@ -81,10 +83,16 @@ function getRoleDetails(user: NavbarUser | undefined) {
   if (role === "seller") {
     return {
       isAdmin: false,
-      isSeller: true,
+      isSeller: user?.sellerStatus === "approved",
       dashboardHref: "/dashboard/seller",
-      dashboardLabel: "Seller Dashboard",
-      profileHref: "/dashboard/seller/profile",
+      dashboardLabel:
+        user?.sellerStatus === "approved"
+          ? "Seller Dashboard"
+          : "Seller Dashboard (Pending)",
+      profileHref:
+        user?.sellerStatus === "approved"
+          ? "/dashboard/seller/profile"
+          : "/dashboard/seller",
     }
   }
 
@@ -110,7 +118,7 @@ function UserAvatar({
   return (
     <span
       className={cn(
-        "grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-[#DCE5D0] text-xs font-semibold text-[#14301F]",
+        "grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-gray-100 text-xs font-semibold text-[#14301F]",
         className
       )}
     >
@@ -363,7 +371,7 @@ function ProfileMenu({
       {open ? (
         <div
           id="profile-menu"
-          className="absolute top-[calc(100%+0.6rem)] right-0 w-64 animate-in rounded-2xl border border-[#14301F]/10 bg-[#F7F3EA] p-2 shadow-[0_28px_60px_-24px_rgba(20,48,31,0.45)] duration-150 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none"
+          className="absolute top-[calc(100%+0.6rem)] right-0 w-64 animate-in rounded-2xl border border-[#14301F]/10 bg-white p-2 shadow-[0_28px_60px_-24px_rgba(20,48,31,0.45)] duration-150 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none"
         >
           <div className="mb-1.5 rounded-xl bg-[#14301F]/4 px-3 py-2.5">
             <AccountIdentity user={user} />
@@ -387,6 +395,7 @@ function ProfileMenu({
 export function Navbar() {
   const pathname = usePathname() ?? "/"
   const router = useRouter()
+  const { addToast } = useToast()
   const {
     data: sessionData,
     isPending,
@@ -434,12 +443,29 @@ export function Navbar() {
     setIsSigningOut(true)
 
     try {
-      await authClient.signOut()
+      const result = await authClient.signOut()
+      if (result && "error" in result && result.error) {
+        addToast({
+          title: "Logout failed",
+          description: "We couldn't log you out. Please try again.",
+          type: "error",
+        })
+      } else {
+        addToast({
+          title: "Logged out",
+          description: "You have been logged out successfully.",
+          type: "success",
+        })
+      }
       setMobileOpen(false)
       router.push("/")
       router.refresh()
     } catch {
-      // Keep the current session UI when sign out fails.
+      addToast({
+        title: "Logout failed",
+        description: "We couldn't log you out. Please try again.",
+        type: "error",
+      })
     } finally {
       setIsSigningOut(false)
     }
@@ -447,7 +473,7 @@ export function Navbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 border-b border-[#14301F]/10 bg-[#F7F3EA]/95 text-[#14301F] backdrop-blur-md">
+      <header className="sticky top-0 z-50 border-b border-[#14301F]/10 bg-white/95 text-[#14301F] backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-4 lg:px-8">
           <Link
             href="/"
@@ -555,7 +581,7 @@ export function Navbar() {
         {mobileOpen ? (
           <div
             id="mobile-menu"
-            className="absolute inset-x-0 top-full z-10 max-h-[calc(100dvh-4rem)] animate-in overflow-y-auto overscroll-contain border-b border-[#14301F]/10 bg-[#F7F3EA] shadow-[0_28px_50px_-24px_rgba(20,48,31,0.45)] duration-200 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none lg:hidden"
+            className="absolute inset-x-0 top-full z-10 max-h-[calc(100dvh-4rem)] animate-in overflow-y-auto overscroll-contain border-b border-[#14301F]/10 bg-white shadow-[0_28px_50px_-24px_rgba(20,48,31,0.45)] duration-200 fade-in-0 slide-in-from-top-2 motion-reduce:animate-none lg:hidden"
           >
             <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6">
               <SearchForm onSubmitted={closeMobileMenu} />
@@ -642,7 +668,7 @@ export function Navbar() {
         <div
           aria-hidden
           onClick={closeMobileMenu}
-          className="fixed inset-0 top-16 z-40 bg-[#071A10]/35 lg:hidden"
+          className="fixed inset-0 top-16 z-40 bg-[#14301F]/15 lg:hidden"
         />
       ) : null}
     </>

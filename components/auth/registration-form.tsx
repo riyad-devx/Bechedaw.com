@@ -13,10 +13,12 @@ import {
 } from "lucide-react"
 
 import { FormField, authFieldClass } from "@/components/auth/form-field"
+import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { PasswordInput } from "@/components/auth/password-input"
 import { ProfileImageUpload } from "@/components/auth/profile-image-upload"
 import { RoleSelector } from "@/components/auth/role-selector"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { useToast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth-client"
 import {
   validateProfileImageFile,
@@ -165,6 +167,7 @@ export function RegistrationForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const [status, setStatus] = useState<SubmitStatus>("idle")
   const [registeredRole, setRegisteredRole] = useState<SignupRole | null>(null)
+  const { addToast } = useToast()
 
   const isBusy = status === "uploading" || status === "registering"
 
@@ -235,6 +238,11 @@ export function RegistrationForm() {
 
     const setFieldError = (field: keyof FieldErrors, value: string) => {
       setFieldErrors((current) => ({ ...current, [field]: value }))
+      addToast({
+        title: "Signup failed",
+        description: value,
+        type: "error",
+      })
     }
 
     if (
@@ -284,11 +292,16 @@ export function RegistrationForm() {
       return
     }
 
-    setFormError(
+    const fallbackMessage =
       message && message.length <= 180
         ? message
         : "We couldn't create your account. Please try again."
-    )
+    setFormError(fallbackMessage)
+    addToast({
+      title: "Signup failed",
+      description: fallbackMessage,
+      type: "error",
+    })
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -321,12 +334,17 @@ export function RegistrationForm() {
     setFieldErrors(nextErrors)
     setFormError(null)
 
-    if (
-      Object.keys(nextErrors).length > 0 ||
-      !selectedRole ||
-      !imageFile ||
-      isBusy
-    ) {
+    if (Object.keys(nextErrors).length > 0 || !selectedRole || !imageFile) {
+      addToast({
+        title: "Validation error",
+        description:
+          "Please fix the highlighted fields before creating your account.",
+        type: "error",
+      })
+      return
+    }
+
+    if (isBusy) {
       return
     }
 
@@ -361,7 +379,25 @@ export function RegistrationForm() {
 
       setRegisteredRole(selectedRole)
       setStatus("success")
+      // Show success toast
+      addToast({
+        title: "Signup successful",
+        description: role === "seller"
+          ? "Your seller application is pending admin approval"
+          : "Welcome to Bechedaw.com",
+        type: "success",
+        duration: 5000,
+      })
     } catch (error) {
+      // Show error toast
+      addToast({
+        title: "Signup failed",
+        description:
+          error instanceof Error && error.message
+            ? error.message
+            : "Something went wrong. Please try again.",
+        type: "error",
+      })
       setFormError(
         error instanceof Error && error.message
           ? error.message
@@ -399,6 +435,24 @@ export function RegistrationForm() {
           <span>{formError}</span>
         </div>
       ) : null}
+
+      <GoogleAuthButton
+        disabled={isBusy}
+        errorCallbackPath="/register"
+        onError={setFormError}
+      />
+      <p className="mt-2.5 text-center text-xs leading-5 text-[#14301F]/55">
+        New Google accounts start as Buyer accounts. You can apply to sell
+        later from your dashboard.
+      </p>
+
+      <div className="my-6 flex items-center gap-3">
+        <span aria-hidden className="h-px flex-1 bg-[#14301F]/12" />
+        <span className="text-[11px] font-semibold tracking-[0.16em] text-[#14301F]/45 uppercase">
+          Or continue with email
+        </span>
+        <span aria-hidden className="h-px flex-1 bg-[#14301F]/12" />
+      </div>
 
       <form noValidate onSubmit={handleSubmit} className="space-y-5" aria-label="Create an account">
         <FormField id={nameId} label="Full name" error={fieldErrors.name}>

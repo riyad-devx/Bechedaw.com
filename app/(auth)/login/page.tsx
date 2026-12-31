@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import type { Metadata } from "next"
 
 import { AuthShell } from "@/components/auth/auth-shell"
@@ -16,7 +17,7 @@ export default function LoginPage() {
       title={
         <>
           Pick up where you{" "}
-          <span className="text-[#DCE5D0] italic">left off.</span>
+          <span className="text-[#31573F] italic">left off.</span>
         </>
       }
       description="Log in to keep buying and selling pre-owned goods in a trusted community marketplace."
@@ -26,7 +27,9 @@ export default function LoginPage() {
         "Keep your profile and reviews in one place.",
       ]}
     >
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   )
 }

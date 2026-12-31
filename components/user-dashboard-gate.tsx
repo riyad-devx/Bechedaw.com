@@ -6,6 +6,7 @@ import { authClient } from "@/lib/auth-client"
 
 type SessionUser = {
   role?: string | null
+  sellerStatus?: string | null
 }
 
 export function UserDashboardGate({ children }: { children: ReactNode }) {
@@ -34,7 +35,7 @@ export function UserDashboardGate({ children }: { children: ReactNode }) {
     )
   }
 
-  if (user.role === "seller") {
+  if (user.role === "seller" && user.sellerStatus === "approved") {
     return (
       <div className="p-8">
         <p className="text-sm text-[#14301F]/70">
@@ -49,7 +50,8 @@ export function UserDashboardGate({ children }: { children: ReactNode }) {
     )
   }
 
-  if (user.role !== "user") {
+  // Buyers and pending/rejected seller applicants have buyer-level access.
+  if (user.role !== "user" && user.role !== "seller") {
     return (
       <div className="p-8">
         <p className="text-sm text-[#14301F]/70">

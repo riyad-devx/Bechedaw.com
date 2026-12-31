@@ -1,8 +1,9 @@
 import { Instrument_Serif } from "next/font/google"
 
 import { Hero } from "@/components/home/hero"
+import { FeaturedListings } from "@/components/home/featured-listings"
 import { MarketplaceSections } from "@/components/home/marketplace-sections"
-import type { Category, Listing } from "@/lib/server-api"
+import type { Category } from "@/lib/server-api"
 
 const displaySerif = Instrument_Serif({
   subsets: ["latin"],
@@ -22,22 +23,21 @@ async function readApi<T>(path: string): Promise<T> {
 }
 
 export default async function Page() {
-  const [featuredResult, categoryResult] = await Promise.allSettled([
-    readApi<{ listings?: Listing[] }>("/api/listing?featured=true&limit=6"),
-    readApi<{ categories?: Category[] }>("/api/category"),
-  ])
-  const featuredListings = featuredResult.status === "fulfilled" ? featuredResult.value.listings ?? [] : []
-  const categories = categoryResult.status === "fulfilled" ? categoryResult.value.categories ?? [] : []
+  let categories: Category[] = []
+  let categoryError = false
+
+  try {
+    const result = await readApi<{ categories?: Category[] }>("/category")
+    categories = (result.categories ?? []).filter((category) => category.isActive !== false)
+  } catch {
+    categoryError = true
+  }
 
   return (
     <main className={displaySerif.variable}>
       <Hero />
-      <MarketplaceSections
-        featuredListings={featuredListings}
-        categories={categories.filter((category) => category.isActive !== false)}
-        featuredError={featuredResult.status === "rejected"}
-        categoryError={categoryResult.status === "rejected"}
-      />
+      <FeaturedListings categories={categories} />
+      <MarketplaceSections categories={categories} categoryError={categoryError} />
     </main>
   )
 }

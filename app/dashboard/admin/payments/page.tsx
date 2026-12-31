@@ -82,11 +82,11 @@ export default function AdminPaymentsPage() {
         <label className="relative block">
           <span className="sr-only">Search transactions</span>
           <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#14301F]/45" />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transaction, order, buyer, seller" className="h-11 w-full rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] pr-3 pl-10 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15" />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search transaction, order, buyer, seller" className="h-11 w-full rounded-xl border border-[#14301F]/15 bg-white pr-3 pl-10 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15" />
         </label>
         <label className="flex items-center gap-2">
           <span className="sr-only">Filter by payment status</span>
-          <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 w-full rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
+          <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-11 w-full rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
             <option value="">All payment statuses</option>
             <option value="pending">Pending</option>
             <option value="paid">Paid</option>
@@ -97,7 +97,10 @@ export default function AdminPaymentsPage() {
       </div>
 
       {isLoading ? (
-        <div role="status" className="rounded-2xl border border-[#14301F]/10 bg-white/60 p-8 text-sm text-[#14301F]/70">Loading payment transactions…</div>
+        <div role="status" className="space-y-3 rounded-2xl border border-[#14301F]/10 bg-white/60 p-4">
+          <div className="h-4 w-1/3 animate-pulse rounded bg-[#14301F]/10" />
+          <div className="h-16 animate-pulse rounded-xl bg-[#14301F]/10" />
+        </div>
       ) : visible.length === 0 ? (
         <AdminEmptyState title={transactions.length ? "No matching transactions" : "No payment transactions yet"} description={transactions.length ? "Try a different search term or payment status." : "Payment records will appear here when the database contains transactions."} />
       ) : (
@@ -125,8 +128,8 @@ export default function AdminPaymentsPage() {
       )}
 
       {selected ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#102015]/50 p-0 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="payment-detail-title" className="w-full max-w-xl rounded-t-3xl border border-[#14301F]/10 bg-[#FBF8F1] p-5 shadow-2xl sm:rounded-3xl sm:p-7">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#14301F]/15 p-0 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="payment-detail-title" className="w-full max-w-xl rounded-t-3xl border border-[#14301F]/10 bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
             <div className="flex items-start justify-between border-b border-[#14301F]/10 pb-4"><div><h2 id="payment-detail-title" className="text-xl font-semibold text-[#14301F]">Payment details</h2><p className="mt-1 text-sm text-[#14301F]/65">Transaction record from the admin API.</p></div><button type="button" aria-label="Close payment details" onClick={() => setSelected(null)} className="rounded-full p-2 hover:bg-[#14301F]/5"><X aria-hidden className="size-5" /></button></div>
             <dl className="mt-5 grid gap-4 sm:grid-cols-2">
               <div><dt className="text-xs text-[#14301F]/60">Transaction ID</dt><dd className="mt-1 break-all font-mono text-sm text-[#14301F]">{selected.transactionId || "Not recorded"}</dd></div>

@@ -50,13 +50,13 @@ const columnHeadingClass =
   "text-[11px] font-semibold tracking-[0.2em] text-[#31573F] uppercase"
 
 const footerLinkClass =
-  "inline-flex items-center rounded-md text-sm text-[#14301F]/75 transition-colors hover:text-[#14301F] hover:underline hover:decoration-[#31573F]/40 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DCE5D0] focus-visible:outline-none"
+  "inline-flex items-center rounded-md text-sm text-[#14301F]/75 transition-colors hover:text-[#14301F] hover:underline hover:decoration-[#31573F]/40 hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
 
 const focusRingClass =
-  "focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DCE5D0] focus-visible:outline-none"
+  "focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
 
 const legalLinkClass =
-  "rounded-md transition-colors hover:text-[#14301F] hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DCE5D0] focus-visible:outline-none"
+  "rounded-md transition-colors hover:text-[#14301F] hover:underline hover:underline-offset-4 focus-visible:ring-2 focus-visible:ring-[#31573F]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none"
 
 function FacebookIcon({ className }: { className?: string }) {
   return (
@@ -142,17 +142,17 @@ export function Footer() {
   const currentYear = new Date().getFullYear()
 
   return (
-    <footer className="relative isolate w-full overflow-hidden border-t border-[#14301F]/10 bg-[#DCE5D0] text-[#14301F]">
+    <footer className="relative isolate w-full overflow-hidden border-t border-[#14301F]/10 bg-white text-[#14301F]">
       {/* Decorative backdrop shared by the whole footer */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -top-28 -right-24 size-80 rounded-full bg-[#F7F3EA]/55 sm:size-[30rem] lg:-top-40 lg:-right-32" />
-        <div className="absolute top-[28%] -left-36 size-80 rounded-full bg-[#C9D8B6]/55 sm:size-[26rem] lg:top-[24%]" />
+        <div className="absolute -top-28 -right-24 size-80 rounded-full bg-gray-50 sm:size-[30rem] lg:-top-40 lg:-right-32" />
+        <div className="absolute top-[28%] -left-36 size-80 rounded-full bg-gray-50 sm:size-[26rem] lg:top-[24%]" />
         <div className="absolute top-[7%] right-[24%] hidden size-[34rem] rounded-full border border-[#14301F]/6 lg:block" />
-        <div className="absolute right-[4%] -bottom-56 size-[26rem] rounded-full bg-[#C9D8B6]/40 sm:size-[34rem]" />
-        <div className="absolute -bottom-44 left-[12%] hidden size-[24rem] rounded-full bg-[#F7F3EA]/25 sm:block" />
+        <div className="absolute right-[4%] -bottom-56 size-[26rem] rounded-full bg-gray-50 sm:size-[34rem]" />
+        <div className="absolute -bottom-44 left-[12%] hidden size-[24rem] rounded-full bg-gray-50 sm:block" />
       </div>
 
       {/* Newsletter */}
@@ -165,7 +165,7 @@ export function Footer() {
       >
         <div className="grid gap-8 lg:grid-cols-[1.05fr_0.95fr] lg:items-center lg:gap-12 xl:gap-16">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#14301F]/10 bg-[#F7F3EA]/70 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-[#31573F] uppercase backdrop-blur-sm">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#14301F]/10 bg-gray-50 px-3.5 py-1.5 text-[11px] font-semibold tracking-[0.2em] text-[#31573F] uppercase backdrop-blur-sm">
               <Mail aria-hidden className="size-3.5" />
               Newsletter
             </span>
@@ -232,7 +232,7 @@ export function Footer() {
                     role="img"
                     aria-label={`${label} — link coming soon`}
                     title={`${label} — coming soon`}
-                    className="grid size-11 place-items-center rounded-full border border-[#14301F]/10 bg-[#F7F3EA]/75 text-[#14301F]/75 shadow-[0_12px_24px_-18px_rgba(20,48,31,0.55)] backdrop-blur-sm transition-colors duration-300 hover:border-[#14301F] hover:bg-[#14301F] hover:text-[#F7F3EA]"
+                    className="grid size-11 place-items-center rounded-full border border-[#14301F]/10 bg-gray-50 text-[#14301F]/75 shadow-[0_12px_24px_-18px_rgba(20,48,31,0.55)] backdrop-blur-sm transition-colors duration-300 hover:border-[#14301F] hover:bg-[#14301F] hover:text-[#F7F3EA]"
                   >
                     <Icon className="size-4.5" />
                   </span>
@@ -278,7 +278,7 @@ export function Footer() {
                   <div key={item.label} className="flex items-start gap-3">
                     <span
                       aria-hidden
-                      className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-[#14301F]/8 bg-[#F7F3EA]/70 text-[#31573F]"
+                      className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border border-[#14301F]/8 bg-gray-50 text-[#31573F]"
                     >
                       <Icon className="size-4" />
                     </span>
@@ -299,7 +299,7 @@ export function Footer() {
       </div>
 
       {/* Copyright */}
-      <div className="relative w-full border-t border-[#14301F]/10 bg-[#F7F3EA]/30">
+      <div className="relative w-full border-t border-[#14301F]/10 bg-gray-50">
         <div
           className={cn(
             "flex w-full flex-col items-center justify-between gap-3 py-6 text-center text-xs text-[#14301F]/70 sm:flex-row sm:text-left",

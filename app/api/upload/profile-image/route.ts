@@ -34,10 +34,61 @@ function fail(message: string, status = 400) {
 }
 
 function getClientKey(request: Request): string {
+  // Prefer headers set by the hosting platform (Vercel) over the client-sent
+  // `x-forwarded-for` chain, which can be spoofed when no proxy overwrites it.
+  const vercelForwardedFor = request.headers.get("x-vercel-forwarded-for")
+  const vercelIp = vercelForwardedFor?.split(",")[0]?.trim()
+  const realIp = request.headers.get("x-real-ip")?.trim()
   const forwardedFor = request.headers.get("x-forwarded-for")
   const forwardedIp = forwardedFor?.split(",")[0]?.trim()
-  const ip = forwardedIp || request.headers.get("x-real-ip")?.trim()
-  return ip || "unknown"
+  const ip = vercelIp || realIp || forwardedIp
+  return (ip || "unknown").slice(0, 100)
+}
+
+function getRequestOrigin(request: Request): string | null {
+  const origin = request.headers.get("origin")?.trim()
+  if (origin) {
+    return origin.replace(/\/+$/, "")
+  }
+
+  const referer = request.headers.get("referer")?.trim()
+  if (referer) {
+    try {
+      return new URL(referer).origin.replace(/\/+$/, "")
+    } catch {
+      return null
+    }
+  }
+
+  return null
+}
+
+function isAllowedUploadOrigin(request: Request): boolean {
+  const requestOrigin = getRequestOrigin(request)
+  if (!requestOrigin) {
+    return false
+  }
+
+  let ownOrigin: string | null = null
+  try {
+    ownOrigin = new URL(request.url).origin.replace(/\/+$/, "")
+  } catch {
+    ownOrigin = null
+  }
+
+  if (ownOrigin && requestOrigin === ownOrigin) {
+    return true
+  }
+
+  const configuredOrigins = [
+    process.env.BETTER_AUTH_URL,
+    ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
+    ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
+  ]
+    .map((origin) => origin?.trim().replace(/\/+$/, ""))
+    .filter((origin): origin is string => Boolean(origin))
+
+  return configuredOrigins.includes(requestOrigin)
 }
 
 /**
@@ -78,6 +129,13 @@ function detectImageType(buffer: Buffer): string | null {
 }
 
 export async function POST(request: Request) {
+  if (!isAllowedUploadOrigin(request)) {
+    return fail(
+      "Uploads must be started from the Bechedaw.com app. Please refresh the page and try again.",
+      403
+    )
+  }
+
   const limit = rateLimit(
     `profile-image-upload:${getClientKey(request)}`,
     UPLOAD_LIMIT,

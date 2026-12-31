@@ -6,8 +6,14 @@ export interface AdminOverview {
   totalListings: number
   totalOrders: number
   totalRevenue: number
+  pendingSellerApplications?: number
   monthlyListings: Array<{ month: string; count: number }>
   monthlyOrders: Array<{ month: string; count: number }>
+  monthlyRevenue?: Array<{ month: string; revenue: number }>
+  listingStatusDistribution?: Array<{ status: string; count: number }>
+  orderStatusDistribution?: Array<{ status: string; count: number }>
+  popularCategories?: Array<{ categoryId: string; name: string; count: number }>
+  sellerApprovalTrends?: Array<{ month: string; status: string; count: number }>
 }
 
 export interface AdminUser {
@@ -46,6 +52,7 @@ export interface AdminListing {
   status: string
   isFeatured: boolean
   views: number
+  images?: string[]
   createdAt: string
 }
 
@@ -116,74 +123,74 @@ export interface AdminCategory {
 }
 
 export async function fetchAdminOverview(): Promise<AdminOverview> {
-  const data = await apiFetch<{ overview: AdminOverview }>("/api/admin/overview")
+  const data = await apiFetch<{ overview: AdminOverview }>("/admin/overview")
   return data.overview
 }
 
 export async function fetchAdminUsers(
   query?: Record<string, string>
 ): Promise<AdminUser[]> {
-  const data = await apiFetch<unknown>("/api/admin/users", query ? { query } : undefined)
+  const data = await apiFetch<unknown>("/admin/users", query ? { query } : undefined)
   return extractList<AdminUser>(data, "users")
 }
 
 export async function fetchAdminUser(id: string): Promise<AdminUserDetail> {
-  const data = await apiFetch<{ user: AdminUserDetail }>(`/api/admin/users/${id}`)
+  const data = await apiFetch<{ user: AdminUserDetail }>(`/admin/users/${id}`)
   return data.user
 }
 
 export async function fetchAdminSellers(
   query?: Record<string, string>
 ): Promise<AdminSeller[]> {
-  const data = await apiFetch<unknown>("/api/admin/sellers", query ? { query } : undefined)
+  const data = await apiFetch<unknown>("/admin/sellers", query ? { query } : undefined)
   return extractList<AdminSeller>(data, "sellers")
 }
 
 export async function fetchAdminSeller(id: string): Promise<AdminSellerDetail> {
-  const data = await apiFetch<{ seller: AdminSellerDetail }>(`/api/admin/sellers/${id}`)
+  const data = await apiFetch<{ seller: AdminSellerDetail }>(`/admin/sellers/${id}`)
   return data.seller
 }
 
 export async function fetchAdminListings(
   query?: Record<string, string>
 ): Promise<AdminListing[]> {
-  const data = await apiFetch<unknown>("/api/admin/listings", query ? { query } : undefined)
+  const data = await apiFetch<unknown>("/admin/listings", query ? { query } : undefined)
   return extractList<AdminListing>(data, "listings")
 }
 
 export async function fetchAdminListing(id: string): Promise<AdminListing> {
-  const data = await apiFetch<{ listing: AdminListing }>(`/api/admin/listings/${id}`)
+  const data = await apiFetch<{ listing: AdminListing }>(`/admin/listings/${id}`)
   return data.listing
 }
 
 export async function fetchAdminOrders(
   query?: Record<string, string>
 ): Promise<AdminOrder[]> {
-  const data = await apiFetch<unknown>("/api/admin/orders", query ? { query } : undefined)
+  const data = await apiFetch<unknown>("/admin/orders", query ? { query } : undefined)
   return extractList<AdminOrder>(data, "orders")
 }
 
 export async function fetchAdminOrder(id: string): Promise<AdminOrder> {
-  const data = await apiFetch<{ order: AdminOrder }>(`/api/admin/orders/${id}`)
+  const data = await apiFetch<{ order: AdminOrder }>(`/admin/orders/${id}`)
   return data.order
 }
 
 export async function fetchAdminTransactions(): Promise<AdminTransaction[]> {
-  const data = await apiFetch<unknown>("/api/admin/transactions")
+  const data = await apiFetch<unknown>("/admin/transactions")
   return extractList<AdminTransaction>(data, "transactions")
 }
 
 export async function fetchAdminReviews(): Promise<AdminReview[]> {
-  const data = await apiFetch<unknown>("/api/admin/reviews")
+  const data = await apiFetch<unknown>("/admin/reviews")
   return extractList<AdminReview>(data, "reviews")
 }
 
 export async function fetchAdminCategories(): Promise<AdminCategory[]> {
-  const data = await apiFetch<unknown>("/api/category")
+  const data = await apiFetch<unknown>("/category")
   return extractList<AdminCategory>(data, "categories")
 }
 
 export async function fetchSellerApplications(): Promise<SellerApplication[]> {
-  const data = await apiFetch<unknown>("/api/seller-application")
+  const data = await apiFetch<unknown>("/seller-application")
   return extractList<SellerApplication>(data, "applications")
 }

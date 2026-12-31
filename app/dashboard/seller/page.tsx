@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
 
 import { SellerDashboardGate } from "@/components/seller-dashboard-gate"
 import { useSessionUser } from "@/hooks/use-session-user"
@@ -12,12 +13,21 @@ import {
   formatPrice,
   getOrderBuyerLabel,
   getOrderListingTitle,
-  isPaidOrder,
-  isPendingShipmentOrder,
-  type Listing,
   type Order,
 } from "@/lib/server-api"
 import { cn } from "@/lib/utils"
+
+interface SellerAnalytics {
+  totalListings: number
+  activeListings: number
+  pendingListings: number
+  rejectedListings: number
+  soldListings: number
+  totalOrders: number
+  totalRevenue: number
+  pendingShipments: number
+  monthlyRevenue: Array<{ month: string; revenue: number; orders: number }>
+}
 
 export default function SellerDashboardOverviewPage() {
   return (
@@ -53,8 +63,8 @@ function SellerOverview() {
   const user = useSessionUser()
   const userId = user?.id
 
-  const [listings, setListings] = useState<Listing[] | null>(null)
-  const [orders, setOrders] = useState<Order[] | null>(null)
+  const [analytics, setAnalytics] = useState<SellerAnalytics | null>(null)
+  const [orders, setOrders] = useState<Order[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -68,14 +78,12 @@ function SellerOverview() {
 
     async function load() {
       try {
-        const [listingsResult, ordersResult] = await Promise.all([
-          apiFetch<unknown>("/api/listing", {
-            query: { sellerId: userId },
-          }),
-          apiFetch<unknown>("/api/order/seller"),
+        const [analyticsResult, ordersResult] = await Promise.all([
+          apiFetch<{ analytics: SellerAnalytics }>("/order/seller/analytics"),
+          apiFetch<unknown>("/order/seller"),
         ])
         if (cancelled) return
-        setListings(extractList<Listing>(listingsResult, "listings"))
+        setAnalytics(analyticsResult.analytics)
         setOrders(extractList<Order>(ordersResult, "orders"))
         setError(null)
       } catch (err) {
@@ -90,7 +98,7 @@ function SellerOverview() {
       }
     }
 
-    load()
+    void load()
 
     return () => {
       cancelled = true
@@ -99,7 +107,11 @@ function SellerOverview() {
 
   if (isLoading) {
     return (
-      <div className="p-8 text-sm text-[#14301F]/70">Loading...</div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" role="status" aria-busy="true">
+        {Array.from({ length: 7 }, (_, idx) => (
+          <div key={idx} className="h-24 animate-pulse rounded-2xl border border-[#14301F]/10 bg-white/60" />
+        ))}
+      </div>
     )
   }
 
@@ -111,7 +123,7 @@ function SellerOverview() {
     )
   }
 
-  if (!userId) {
+  if (!userId || !analytics) {
     return (
       <div className="p-8 text-sm text-[#14301F]/70">
         Please log in to view your seller dashboard.
@@ -119,44 +131,53 @@ function SellerOverview() {
     )
   }
 
-  const activeCount = (listings ?? []).filter(
-    (listing) => listing.status === "active"
-  ).length
-  const pendingCount = (listings ?? []).filter(
-    (listing) => listing.status === "pending"
-  ).length
-  const soldCount = (listings ?? []).filter(
-    (listing) => listing.status === "sold"
-  ).length
-  const totalOrders = orders?.length ?? 0
-  const revenue = (orders ?? [])
-    .filter(isPaidOrder)
-    .reduce((sum, order) => sum + (order.amount ?? 0), 0)
-  const pendingShipments = (orders ?? []).filter(isPendingShipmentOrder).length
-  const recentOrders = (orders ?? []).slice(0, 5)
+  const recentOrders = orders.slice(0, 5)
+  const maxMonthlyRevenue = Math.max(
+    1,
+    ...(analytics.monthlyRevenue ?? []).map((row) => row.revenue)
+  )
 
   return (
     <div>
       <PageHeader
         title="Seller Dashboard"
-        description="Overview of your listings, orders, and sales."
+        description="Overview of your listings, orders, and sales from backend database analytics."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Listings" value={String((listings ?? []).length)} />
-        <StatCard label="Active Listings" value={String(activeCount)} />
-        <StatCard label="Pending Listings" value={String(pendingCount)} />
-        <StatCard label="Sold Listings" value={String(soldCount)} />
-        <StatCard label="Total Orders" value={String(totalOrders)} />
-        <StatCard
-          label="Sales Revenue"
-          value={formatPrice(revenue)}
-        />
-        <StatCard
-          label="Pending Shipments"
-          value={String(pendingShipments)}
-        />
+        <StatCard label="Total Listings" value={String(analytics.totalListings)} />
+        <StatCard label="Active Listings" value={String(analytics.activeListings)} />
+        <StatCard label="Pending Listings" value={String(analytics.pendingListings)} />
+        <StatCard label="Sold Listings" value={String(analytics.soldListings)} />
+        <StatCard label="Total Orders" value={String(analytics.totalOrders)} />
+        <StatCard label="Sales Revenue" value={`৳${formatPrice(analytics.totalRevenue)}`} />
+        <StatCard label="Pending Shipments" value={String(analytics.pendingShipments)} />
       </div>
+
+      {(analytics.monthlyRevenue?.length ?? 0) > 0 && (
+        <section className="mt-8 rounded-2xl border border-[#14301F]/10 bg-white/60 p-5">
+          <h2 className="text-lg font-semibold text-[#14301F]">Monthly Revenue Trend</h2>
+          <div className="mt-4 space-y-3">
+            {analytics.monthlyRevenue.map((row) => (
+              <div
+                key={row.month}
+                className="grid grid-cols-[80px_1fr_110px] items-center gap-3 text-sm"
+              >
+                <span className="text-xs font-medium text-[#14301F]/75">{row.month}</span>
+                <div className="h-3 overflow-hidden rounded-full bg-[#14301F]/8">
+                  <div
+                    className="h-full rounded-full bg-[#31573F]"
+                    style={{ width: `${(row.revenue / maxMonthlyRevenue) * 100}%` }}
+                  />
+                </div>
+                <span className="text-right font-semibold text-[#14301F]">
+                  ৳{formatPrice(row.revenue)}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="mt-8">
         <h2 className="text-xl font-semibold text-[#14301F]">Recent Orders</h2>
@@ -179,7 +200,7 @@ function SellerOverview() {
               <tbody>
                 {recentOrders.map((order) => (
                   <tr
-                    key={getOrderIdSafe(order)}
+                    key={order._id ?? order.id ?? "order"}
                     className="border-t border-[#14301F]/10"
                   >
                     <td className="px-4 py-3 text-[#14301F]/80">
@@ -189,9 +210,9 @@ function SellerOverview() {
                       {getOrderListingTitle(order)}
                     </td>
                     <td className="px-4 py-3 text-[#14301F]/80">
-                      {formatPrice(order.amount)}
+                      ৳{formatPrice(order.amount)}
                     </td>
-                    <td className="px-4 py-3 text-[#14301F]/80">
+                    <td className="px-4 py-3 capitalize text-[#14301F]/80">
                       {order.status ?? order.paymentStatus ?? "—"}
                     </td>
                     <td className="px-4 py-3 text-[#14301F]/80">
@@ -206,27 +227,23 @@ function SellerOverview() {
       </div>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <a
+        <Link
           href="/dashboard/seller/my-listings"
           className={cn(
             "inline-flex h-11 items-center justify-center rounded-full bg-[#14301F] px-6 text-sm font-semibold text-[#F7F3EA] transition-colors hover:bg-[#1F4630]"
           )}
         >
           My Listings
-        </a>
-        <a
+        </Link>
+        <Link
           href="/dashboard/seller/create-listing"
           className={cn(
             "inline-flex h-11 items-center justify-center rounded-full border border-[#14301F]/20 bg-transparent px-6 text-sm font-semibold text-[#14301F] transition-colors hover:bg-[#14301F]/5"
           )}
         >
           Create Listing
-        </a>
+        </Link>
       </div>
     </div>
   )
-}
-
-function getOrderIdSafe(order: Order): string {
-  return order._id ?? order.id ?? "order"
 }

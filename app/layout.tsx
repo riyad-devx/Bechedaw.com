@@ -5,6 +5,7 @@ import { Footer } from "@/components/footer"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Navbar } from "@/components/navbar"
 import { BechedawAssistant } from "@/components/bechedaw-assistant"
+import { ToastProvider } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -32,6 +33,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className={cn(
         "antialiased",
+        "scroll-smooth",
         fontMono.variable,
         displaySerif.variable,
         "font-sans",
@@ -40,10 +42,12 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <Navbar />
-          {children}
-          <Footer />
-          <BechedawAssistant />
+          <ToastProvider>
+            <Navbar />
+            {children}
+            <Footer />
+            <BechedawAssistant />
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

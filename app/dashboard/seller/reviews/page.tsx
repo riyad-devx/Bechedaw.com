@@ -1,15 +1,16 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { apiFetch } from "@/lib/server-api"
+import { apiFetch, formatDate } from "@/lib/server-api"
 import LoadingShimmer from "@/components/ui/shimmer-card"
 import { SellerDashboardGate } from "@/components/seller-dashboard-gate"
 
 interface SellerReview {
-  id: string
+  id?: string
+  _id?: string
   rating: number
   comment: string
-  createdAt: Date
+  createdAt: string | Date
   listingTitle: string
   buyerName: string
 }
@@ -22,7 +23,7 @@ export default function SellerReviewsPage() {
   useEffect(() => {
     async function load() {
       try {
-        const result = await apiFetch<{ reviews: SellerReview[] }>("/api/seller-reviews")
+        const result = await apiFetch<{ reviews: SellerReview[] }>("/seller-reviews")
         setReviews(result?.reviews || [])
         setIsLoading(false)
       } catch (err) {
@@ -73,7 +74,7 @@ export default function SellerReviewsPage() {
             <div className="space-y-4">
               {reviews.map((review) => (
                 <div
-                  key={review.id}
+                  key={review._id ?? review.id}
                   className="rounded-xl border border-[#14301F]/10 bg-white p-5"
                 >
                   <div className="star-rating">
@@ -97,7 +98,7 @@ export default function SellerReviewsPage() {
                   </p>
                   <p className="text-sm text-[#14301F] mt-2">{review.comment}</p>
                   <p className="text-xs text-[#14301F]/60">
-                    {review.createdAt.toLocaleDateString()} • {review.rating}/5 stars
+                    {formatDate(review.createdAt)} • {review.rating}/5 stars
                   </p>
                 </div>
               ))}

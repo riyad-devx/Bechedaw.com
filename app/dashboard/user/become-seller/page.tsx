@@ -1,17 +1,24 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { apiFetch } from "@/lib/server-api"
-import { cn } from "@/lib/utils"
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react"
+import Link from "next/link"
+
 import LoadingShimmer from "@/components/ui/shimmer-card"
+import { useToast } from "@/components/ui/toast"
 import { UserDashboardGate } from "@/components/user-dashboard-gate"
+import { apiFetch } from "@/lib/server-api"
+
+const inputClass =
+  "w-full rounded-xl border border-[#14301F]/15 bg-white px-3.5 py-2.5 text-sm text-[#14301F] outline-none transition focus:border-[#31573F] focus:ring-2 focus:ring-[#31573F]/15"
 
 export default function UserBecomeSellerPage() {
-  const [user, setUser] = useState<{ role: string; sellerStatus: string } | null>(null)
+  const { addToast } = useToast()
+  const [role, setRole] = useState<string | null>(null)
+  const [sellerStatus, setSellerStatus] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [appStatus, setAppStatus] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState<string | null>(null)
   const [formData, setFormData] = useState({
     businessName: "",
     businessDescription: "",
@@ -19,197 +26,232 @@ export default function UserBecomeSellerPage() {
   })
 
   useEffect(() => {
-    async function checkRole() {
+    let cancelled = false
+
+    async function load() {
       try {
-        const result = await apiFetch<{ role: string; sellerStatus: string | null }>("/api/user/profile")
-        setUser({ role: result.role, sellerStatus: result.sellerStatus ?? "" })
-        setAppStatus(result.sellerStatus === "pending" ? "pending" : null)
+        const result = await apiFetch<{
+          role?: string
+          sellerStatus?: string | null
+          businessName?: string
+          businessDescription?: string
+        }>("/user/profile")
+        if (cancelled) return
+        setRole(result.role ?? "user")
+        setSellerStatus(result.sellerStatus ?? null)
+        setFormData({
+          businessName: result.businessName ?? "",
+          businessDescription: result.businessDescription ?? "",
+          nidOrDocument: "",
+        })
       } catch (err) {
-        setError("Could not load user profile")
+        if (!cancelled) {
+          setLoadError(
+            err instanceof Error ? err.message : "Could not load your profile."
+          )
+        }
+      } finally {
+        if (!cancelled) setIsLoading(false)
       }
-      setIsLoading(false)
     }
 
-    checkRole()
+    void load()
+    return () => {
+      cancelled = true
+    }
   }, [])
 
-  const handleChange = (
-    e:
-      | React.ChangeEvent<HTMLInputElement>
-      | React.ChangeEvent<HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
+  function handleChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+    const { name, value } = event.target
+    setFormData((current) => ({ ...current, [name]: value }))
   }
 
-  const onSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setIsSubmitting(true)
-    setError(null)
-
+    setSubmitError(null)
     try {
-      await apiFetch("/api/seller-application", {
+      await apiFetch("/seller-application", {
         method: "POST",
-        body: formData,
+        body: {
+          businessName: formData.businessName.trim(),
+          businessDescription: formData.businessDescription.trim(),
+          nidOrDocument: formData.nidOrDocument.trim(),
+        },
       })
-      try {
-        await apiFetch<{ sellerStatus: string | null }>("/api/user/profile")
-        setAppStatus("pending")
-        setUser((current) => current ? { ...current, role: "seller", sellerStatus: "pending" } : current)
-      } catch {}
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Failed to submit seller application"
-      )
+      setRole("seller")
+      setSellerStatus("pending")
+      setFormData({ businessName: "", businessDescription: "", nidOrDocument: "" })
+      addToast({
+        title: "Application submitted",
+        description:
+          "Your seller application is pending admin review. We'll update your account once it's approved.",
+        type: "success",
+      })
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to submit seller application."
+      setSubmitError(message)
+      addToast({
+        title: "Application failed",
+        description: message,
+        type: "error",
+      })
     } finally {
       setIsSubmitting(false)
-      setFormData({ businessName: "", businessDescription: "", nidOrDocument: "" })
     }
   }
 
-  useEffect(() => {
-    if (appStatus) {
-      setTimeout(() => { setAppStatus(null) }, 5000)
-    }
-  }, [appStatus])
-
-  // Build the complete page content
-  const pageContent = (
-    <div className="p-6">
-      <h1 className="text-2xl font-semibold text-[#14301F] mb-6">Become a Seller</h1>
-
-      {error && (
-        <div className="rounded-lg bg-[#EF4444] p-4 mb-4">
-          <p className="text-sm text-white">{error}</p>
-        </div>
-      )}
-
-      <form onSubmit={onSubmit} className="space-y-6">
-        <div>
-          <label className="text-sm text-[#14301F]/70 mb-2">Business Name</label>
-          <input
-            name="businessName"
-            value={formData.businessName}
-            onChange={handleChange}
-            className={cn(
-              "rounded border border-[#14301F]/30 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[#14301F] transition-colors bg-white text-sm",
-              "text-sm"
-            )}
-            minLength={2}
-            placeholder="Enter your business name"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="text-sm text-[#14301F]/70 mb-2">Business Description</label>
-          <textarea
-            name="businessDescription"
-            value={formData.businessDescription}
-            onChange={handleChange}
-            rows={3}
-            className={cn(
-              "rounded border border-[#14301F]/30 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[#14301F] transition-colors resize-none bg-white min-h-[80px] text-sm",
-              "text-sm"
-            )}
-            placeholder="Describe your business"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="text-sm text-[#14301F]/70 mb-2" htmlFor="seller-nid-document">
-            Supporting Document (NID / Business Proof)
-          </label>
-          <input
-            id="seller-nid-document"
-            name="nidOrDocument"
-            value={formData.nidOrDocument}
-            onChange={handleChange}
-            className={cn(
-              "rounded border border-[#14301F]/30 px-3 py-2 w-full focus:outline-none focus:ring-2 focus:ring-[#14301F] transition-colors bg-white text-sm",
-            )}
-            minLength={3}
-            placeholder="Enter NID or business registration reference"
-            required
-          />
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={cn(
-              "inline-flex items-center rounded-full px-4 py-2 text-sm font-medium",
-              isSubmitting ? "opacity-50 cursor-not-available" : "bg-[#14301F] text-[#F7F3EA] hover:bg-[#F2E8D8]"
-            )}
-          >
-            {isSubmitting ? "Submitting..." : "Submit Application"}
-          </button>
-        </div>
-      </form>
-    </div>
-  )
+  const isApproved = role === "seller" && sellerStatus === "approved"
+  const isPending = sellerStatus === "pending"
+  const isRejected = sellerStatus === "rejected"
+  const canApply = !isApproved && !isPending
 
   return (
     <UserDashboardGate>
-      <div>
-        {isLoading && (
-          <div className="p-8">
-            <div className="flex gap-4">
-              <LoadingShimmer className="h-6 w-40" />
-              <LoadingShimmer className="h-6 w-60" />
-            </div>
-          </div>
-        )}
+      <div className="mx-auto max-w-2xl space-y-5">
+        <div>
+          <h1 className="text-2xl font-semibold text-[#14301F]">Become a Seller</h1>
+          <p className="mt-1 text-sm text-[#14301F]/65">
+            Submit your business details for Admin review. Approved sellers can create
+            and manage listings; pending applicants keep buyer access only.
+          </p>
+        </div>
 
-        {error && (
-          <div className="p-8">
-            <p className="text-sm text-red-600">{error}</p>
-            <a href="/dashboard/user" className="mt-3 inline-block rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]">
+        {isLoading ? (
+          <div className="space-y-3" role="status" aria-busy="true">
+            <LoadingShimmer className="h-10 w-full" />
+            <LoadingShimmer className="h-24 w-full" />
+          </div>
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-[#8A2F1F]/20 bg-white p-6">
+            <p className="text-sm text-[#8A2F1F]">{loadError}</p>
+            <Link
+              href="/dashboard/user"
+              className="mt-4 inline-flex rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]"
+            >
               Return to Dashboard
-            </a>
+            </Link>
           </div>
-        )}
-
-        {user?.role === "seller" && user?.sellerStatus === "approved" && (
-          <div className="p-8">
-            <div className="rounded-xl border border-green-500 bg-green-50 p-6">
-              <h1 className="text-2xl font-bold text-green-600 mb-4">Congratulations!</h1>
-              <p className="text-lg text-green-800">
-                Your seller application has been approved. You can now access the <a
-                  href="/dashboard/seller"
-                  className="underline text-[#14301F] font-medium"
-                >Seller Dashboard</a>.
-              </p>
-            </div>
-          </div>
-        )}
-
-        {appStatus && (
-          <div className="p-8">
-            <div className="rounded-xl border border-[#14301F]/10 bg-white p-6">
-              <h1 className="text-2xl font-semibold text-[#14301F] mb-4">Seller Application Status</h1>
-              <p className="text-base text-[#14301F]">
-                Your seller application is currently <strong>{appStatus === "pending" ? "Pending" : "Approved"}</strong>. {appStatus === "pending"
-                  ? "Admin will review your application and notify you of the decision."
-                  : "You can now access the Seller Dashboard."}
+        ) : (
+          <>
+            {isApproved ? (
+              <div className="rounded-2xl border border-[#1F4630]/20 bg-[#E9EFDF] p-6">
+                <h2 className="text-xl font-semibold text-[#14301F]">
+                  Your seller account is approved
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#14301F]/75">
+                  You can now create listings and manage sales from the Seller Dashboard.
                 </p>
-
-                {appStatus === "pending" && pageContent}
+                <Link
+                  href="/dashboard/seller"
+                  className="mt-4 inline-flex rounded-full bg-[#14301F] px-5 py-2.5 text-sm font-semibold text-[#F7F3EA] hover:bg-[#1F4630]"
+                >
+                  Go to Seller Dashboard
+                </Link>
               </div>
-            </div>
-          )}
+            ) : null}
 
-          {!isLoading && !error && user?.sellerStatus === "rejected" && (
-          <div className="p-8">
-            <div role="alert" className="rounded-xl border border-[#8A2F1F]/20 bg-[#8A2F1F]/5 p-6 text-sm text-[#8A2F1F]">
-              Your previous seller application was rejected. You may submit a new application below.
-            </div>
-          </div>
+            {isPending ? (
+              <div role="status" className="rounded-2xl border border-[#14301F]/10 bg-white/70 p-6">
+                <h2 className="text-xl font-semibold text-[#14301F]">
+                  Seller Application Status: Pending
+                </h2>
+                <p className="mt-2 text-sm leading-relaxed text-[#14301F]/70">
+                  Your application is waiting for Admin review. You will gain seller
+                  functionality only after approval. Until then, you can keep using
+                  buyer features from your User Dashboard.
+                </p>
+                <Link
+                  href="/dashboard/user"
+                  className="mt-4 inline-flex rounded-full border border-[#14301F]/15 px-5 py-2.5 text-sm font-semibold text-[#14301F] hover:bg-white"
+                >
+                  Return to User Dashboard
+                </Link>
+              </div>
+            ) : null}
+
+            {isRejected ? (
+              <div role="alert" className="rounded-2xl border border-[#8A2F1F]/20 bg-[#8A2F1F]/5 p-5 text-sm leading-relaxed text-[#8A2F1F]">
+                Your previous seller application was rejected. You can review your
+                details and submit a new application below.
+              </div>
+            ) : null}
+
+            {canApply ? (
+              <div className="rounded-2xl border border-[#14301F]/10 bg-white/70 p-6">
+                <h2 className="text-lg font-semibold text-[#14301F]">
+                  Seller Application
+                </h2>
+                {submitError ? (
+                  <p role="alert" className="mt-4 rounded-xl border border-[#8A2F1F]/20 bg-[#8A2F1F]/5 p-3.5 text-sm text-[#8A2F1F]">
+                    {submitError}
+                  </p>
+                ) : null}
+                <form onSubmit={onSubmit} className="mt-5 space-y-5">
+                  <div>
+                    <label htmlFor="seller-application-name" className="mb-1.5 block text-sm font-medium text-[#14301F]">
+                      Business Name
+                    </label>
+                    <input
+                      id="seller-application-name"
+                      name="businessName"
+                      value={formData.businessName}
+                      onChange={handleChange}
+                      className={inputClass}
+                      minLength={2}
+                      maxLength={120}
+                      placeholder="Enter your business name"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="seller-application-description" className="mb-1.5 block text-sm font-medium text-[#14301F]">
+                      Business Description
+                    </label>
+                    <textarea
+                      id="seller-application-description"
+                      name="businessDescription"
+                      value={formData.businessDescription}
+                      onChange={handleChange}
+                      rows={4}
+                      maxLength={1000}
+                      className={inputClass}
+                      placeholder="Describe what you plan to sell"
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="seller-nid-document" className="mb-1.5 block text-sm font-medium text-[#14301F]">
+                      Supporting Document (NID / Business Proof)
+                    </label>
+                    <input
+                      id="seller-nid-document"
+                      name="nidOrDocument"
+                      value={formData.nidOrDocument}
+                      onChange={handleChange}
+                      className={inputClass}
+                      minLength={3}
+                      maxLength={500}
+                      placeholder="Enter NID or business registration reference"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isSubmitting}
+                    className="inline-flex items-center rounded-full bg-[#14301F] px-5 py-2.5 text-sm font-semibold text-[#F7F3EA] transition hover:bg-[#1F4630] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isSubmitting ? "Submitting…" : "Submit Application"}
+                  </button>
+                </form>
+              </div>
+            ) : null}
+          </>
         )}
-
-        {!isLoading && !error && !(user?.role === "seller" && user?.sellerStatus === "approved") && appStatus !== "pending" && pageContent}
       </div>
     </UserDashboardGate>
   )

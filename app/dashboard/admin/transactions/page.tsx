@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 
+import { AdminTableSkeleton } from "@/components/admin/admin-ui-kit"
+import { AdminEmptyState } from "@/components/admin/admin-ui"
 import { fetchAdminTransactions, type AdminTransaction } from "@/lib/admin-api"
 
 export default function AdminTransactionsPage() {
@@ -46,13 +48,13 @@ export default function AdminTransactionsPage() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-sm text-[#14301F]/70">Loading...</div>
+        <AdminTableSkeleton rows={6} columns={7} />
       ) : error ? (
         <div className="p-8">
           <p role="alert" className="text-sm text-[#8A2F1F]">{error}</p>
         </div>
       ) : transactions.length === 0 ? (
-        <div className="p-8 text-center text-sm text-[#14301F]/70">No transactions found.</div>
+        <AdminEmptyState title="No transactions found" description="Transactions will appear here after payments are recorded." />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#14301F]/10 bg-white/60">
           <table className="w-full text-left text-sm">

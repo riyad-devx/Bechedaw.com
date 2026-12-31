@@ -17,10 +17,25 @@ if (!mongoUri) {
   throw new Error("MONGODB_URI environment variable is not set")
 }
 
-const client = new MongoClient(mongoUri)
+// Reuse a single MongoClient across hot reloads in development so Better Auth
+// does not open a new Atlas topology on every module reload.
+type AuthGlobal = typeof globalThis & {
+  __bechedawAuthMongoClient?: MongoClient
+}
+const authGlobal = globalThis as AuthGlobal
+const client =
+  authGlobal.__bechedawAuthMongoClient ?? new MongoClient(mongoUri)
+authGlobal.__bechedawAuthMongoClient = client
 const db = client.db("Bechedaw")
 
-function validateProfileImageUrl(value: unknown): string | null {
+const adminEmails = new Set(
+  (process.env.ADMIN_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+)
+
+export function validateProfileImageUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) {
     return "Please upload a profile photo before creating your account."
   }
@@ -44,8 +59,31 @@ function validateProfileImageUrl(value: unknown): string | null {
   return null
 }
 
+const googleClientId = process.env.GOOGLE_CLIENT_ID
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
+
+// The app can be opened through any of its production aliases or a local dev
+// port. Better Auth validates the browser Origin header against this list on
+// every sign-in/sign-up request, so every supported host must be present.
+const trustedOrigins = Array.from(
+  new Set(
+    [
+      process.env.BETTER_AUTH_URL,
+      ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "").split(","),
+      ...(process.env.TRUSTED_ORIGINS ?? "").split(","),
+      "https://bechedaw-com-seven.vercel.app",
+      "https://bechedaw-com-riyad20.vercel.app",
+      "http://localhost:*",
+      "http://127.0.0.1:*",
+    ]
+      .map((origin) => origin?.trim().replace(/\/+$/, ""))
+      .filter((origin): origin is string => Boolean(origin))
+  )
+)
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL,
+  trustedOrigins,
   database: mongodbAdapter(db, {
     client,
   }),
@@ -109,7 +147,9 @@ export const auth = betterAuth({
         input: false,
       },
       wishlist: {
-        type: "json",
+        // Stored as an array. The MongoDB adapter stringifies `json` fields,
+        // which would violate the users collection validator requiring an array.
+        type: "string[]",
         required: false,
         defaultValue: [],
         input: false,
@@ -124,8 +164,14 @@ export const auth = betterAuth({
           // never a persisted user field. role/sellerStatus are derived here
           // on the server and cannot be supplied directly by the client.
           const requestBody = (context?.body ?? {}) as Record<string, unknown>
-          const requestedRole =
-            requestBody.signupRole === "seller" ? "seller" : "user"
+          const email =
+            typeof user.email === "string" ? user.email.trim().toLowerCase() : ""
+          const isTrustedAdmin = adminEmails.has(email)
+          const requestedRole = isTrustedAdmin
+            ? "admin"
+            : requestBody.signupRole === "seller"
+              ? "seller"
+              : "user"
 
           return {
             data: {
@@ -147,6 +193,29 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/email") {
+        // Promote an existing account to Admin when its email is configured in
+        // the server-only ADMIN_EMAILS allowlist.
+        const body = (ctx.body ?? {}) as Record<string, unknown>
+        const email =
+          typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
+        if (email && adminEmails.has(email)) {
+          const existing = await ctx.context.internalAdapter.findUserByEmail(
+            email
+          )
+          const existingUser = existing?.user as
+            | { id: string; role?: unknown }
+            | undefined
+          if (existingUser && existingUser.role !== "admin") {
+            await ctx.context.internalAdapter.updateUser(existingUser.id, {
+              role: "admin",
+              sellerStatus: null,
+            })
+          }
+        }
+        return
+      }
+
       if (ctx.path !== "/sign-up/email") {
         return
       }
@@ -180,7 +249,11 @@ export const auth = betterAuth({
         })
       }
 
-      if (body.signupRole !== undefined && body.signupRole !== "user" && body.signupRole !== "seller") {
+      if (
+        body.signupRole !== undefined &&
+        body.signupRole !== "user" &&
+        body.signupRole !== "seller"
+      ) {
         throw new APIError("BAD_REQUEST", {
           message: "Role must be either user or seller.",
           code: "INVALID_ROLE",
@@ -196,16 +269,20 @@ export const auth = betterAuth({
       }
     }),
   },
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID as string,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-    },
-  },
+  socialProviders:
+    googleClientId && googleClientSecret
+      ? {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        }
+      : {},
   plugins: [
     jwt({
       jwt: {
         audience: "bechedaw-server",
+        expirationTime: "10m",
         definePayload: ({ user }) => ({
           role: user.role,
           sellerStatus: user.sellerStatus,

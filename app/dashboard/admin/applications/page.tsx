@@ -9,6 +9,8 @@ import {
   AdminPageHeader,
   formatAdminDate,
 } from "@/components/admin/admin-ui"
+import { AdminButton, ConfirmDialog, AdminTableSkeleton } from "@/components/admin/admin-ui-kit"
+import { useToast } from "@/components/ui/toast"
 import { apiFetch } from "@/lib/server-api"
 import {
   fetchAdminUser,
@@ -26,6 +28,7 @@ const statusStyles: Record<string, string> = {
 }
 
 export default function AdminApplicationsPage() {
+  const { addToast } = useToast()
   const [applications, setApplications] = useState<SellerApplication[]>([])
   const [status, setStatus] = useState<ApplicationStatus>("")
   const [isLoading, setIsLoading] = useState(true)
@@ -36,6 +39,10 @@ export default function AdminApplicationsPage() {
   const [applicant, setApplicant] = useState<AdminUserDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
+  const [confirmReview, setConfirmReview] = useState<{
+    application: SellerApplication
+    nextStatus: "approved" | "rejected"
+  } | null>(null)
 
   async function load() {
     setIsLoading(true)
@@ -73,22 +80,29 @@ export default function AdminApplicationsPage() {
   }
 
   async function review(application: SellerApplication, nextStatus: "approved" | "rejected") {
-    const action = nextStatus === "approved" ? "approve" : "reject"
-    if (!window.confirm(`${action === "approve" ? "Approve" : "Reject"} ${application.businessName}?`)) return
     setBusyId(application._id)
     setNotice(null)
     try {
-      await apiFetch(`/api/seller-application/${application._id}/review`, {
+      await apiFetch(`/seller-application/${application._id}/review`, {
         method: "PATCH",
         body: { status: nextStatus },
       })
-      setNotice(`Application ${nextStatus}.`)
+      const message = `Application ${nextStatus}.`
+      setNotice(message)
+      addToast({
+        title: nextStatus === "approved" ? "Application approved" : "Application rejected",
+        description: message,
+        type: "success",
+      })
       if (selected?._id === application._id) {
         setSelected({ ...application, status: nextStatus, reviewedAt: new Date().toISOString() })
       }
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : `Could not ${action} this application.`)
+      const message =
+        err instanceof Error ? err.message : "Could not review this application."
+      setError(message)
+      addToast({ title: "Review failed", description: message, type: "error" })
     } finally {
       setBusyId(null)
     }
@@ -130,9 +144,7 @@ export default function AdminApplicationsPage() {
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-[#14301F]/10 bg-white/60 p-8 text-sm text-[#14301F]/70" role="status">
-          Loading seller applications…
-        </div>
+        <AdminTableSkeleton rows={4} columns={5} />
       ) : visibleApplications.length === 0 ? (
         <AdminEmptyState
           title={status ? `No ${status} applications` : "No seller applications yet"}
@@ -166,17 +178,11 @@ export default function AdminApplicationsPage() {
                   </td>
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => void openDetails(application)} className="rounded-lg border border-[#14301F]/20 px-3 py-1.5 text-xs font-semibold text-[#14301F] hover:bg-[#14301F]/5">
-                        Details
-                      </button>
+                      <AdminButton variant="view" size="sm" onClick={() => void openDetails(application)}>Details</AdminButton>
                       {application.status === "pending" ? (
                         <>
-                          <button type="button" disabled={busyId === application._id} onClick={() => void review(application, "approved")} className="rounded-lg bg-[#14301F] px-3 py-1.5 text-xs font-semibold text-[#F7F3EA] hover:bg-[#1F4630] disabled:opacity-50">
-                            Approve
-                          </button>
-                          <button type="button" disabled={busyId === application._id} onClick={() => void review(application, "rejected")} className="rounded-lg border border-red-700/25 px-3 py-1.5 text-xs font-semibold text-red-800 hover:bg-red-50 disabled:opacity-50">
-                            Reject
-                          </button>
+                          <AdminButton variant="approve" size="sm" disabled={busyId === application._id} onClick={() => void review(application, "approved")}>Approve</AdminButton>
+                          <AdminButton variant="reject" size="sm" disabled={busyId === application._id} onClick={() => void review(application, "rejected")}>Reject</AdminButton>
                         </>
                       ) : null}
                     </div>
@@ -189,8 +195,8 @@ export default function AdminApplicationsPage() {
       )}
 
       {selected ? (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#102015]/50 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="application-detail-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#14301F]/10 bg-[#FBF8F1] p-5 shadow-2xl sm:rounded-3xl sm:p-7">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#14301F]/15 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelected(null) }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="application-detail-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-[#14301F]/10 bg-white p-5 shadow-2xl sm:rounded-3xl sm:p-7">
             <div className="flex items-start justify-between gap-4 border-b border-[#14301F]/10 pb-4">
               <div>
                 <h2 id="application-detail-title" className="text-xl font-semibold text-[#14301F]">Application details</h2>
@@ -212,6 +218,22 @@ export default function AdminApplicationsPage() {
           </section>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={confirmReview !== null}
+        title={confirmReview?.nextStatus === "approved" ? "Approve application" : "Reject application"}
+        message={
+          confirmReview
+            ? `${confirmReview.nextStatus === "approved" ? "Approve" : "Reject"} ${confirmReview.application.businessName}?`
+            : ""
+        }
+        confirmLabel="Confirm"
+        onCancel={() => setConfirmReview(null)}
+        onConfirm={() => {
+          if (confirmReview) void review(confirmReview.application, confirmReview.nextStatus)
+          setConfirmReview(null)
+        }}
+      />
     </div>
   )
 }

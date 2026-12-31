@@ -16,6 +16,7 @@ import {
   UploadCloud,
 } from "lucide-react"
 
+import { useToast } from "@/components/ui/toast"
 import { useSessionUser } from "@/hooks/use-session-user"
 import {
   ALLOWED_LISTING_IMAGE_TYPES,
@@ -127,7 +128,7 @@ function FieldError({
 
 function fieldInputClass(hasError: boolean) {
   return cn(
-    "mt-1.5 block w-full rounded-xl border bg-[#FBF8F1] px-3.5 py-2.5 text-sm text-[#14301F] placeholder:text-[#14301F]/40 transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
+    "mt-1.5 block w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm text-[#14301F] placeholder:text-[#14301F]/40 transition-colors focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
     hasError
       ? "border-[#8A2F1F]/55 focus:border-[#8A2F1F] focus:ring-[#8A2F1F]/15"
       : "border-[#14301F]/15 focus:border-[#31573F] focus:ring-[#31573F]/20"
@@ -136,6 +137,7 @@ function fieldInputClass(hasError: boolean) {
 
 export default function SellerCreateListingPage() {
   const router = useRouter()
+  const { addToast } = useToast()
   const user = useSessionUser()
   const userId = user?.id
   const idPrefix = useId()
@@ -183,7 +185,7 @@ export default function SellerCreateListingPage() {
 
     async function loadCategories() {
       try {
-        const result = await apiFetch<unknown>("/api/category")
+        const result = await apiFetch<unknown>("/category")
         const loaded = extractList<Category>(result, "categories")
           .filter((category) => {
             const id = category._id ?? category.id
@@ -360,6 +362,11 @@ export default function SellerCreateListingPage() {
     setFieldErrors(validationErrors)
 
     if (Object.keys(validationErrors).length > 0) {
+      addToast({
+        title: "Validation error",
+        description: "Please fix the highlighted fields before submitting.",
+        type: "error",
+      })
       const firstInvalid = FIELD_ORDER.find(
         (field) => validationErrors[field]
       )
@@ -375,7 +382,7 @@ export default function SellerCreateListingPage() {
 
     setIsSubmitting(true)
     try {
-      await apiFetch<{ listing?: Listing }>("/api/listing", {
+      await apiFetch<{ listing?: Listing }>("/listing", {
         method: "POST",
         body: {
           title: form.title.trim(),
@@ -388,13 +395,24 @@ export default function SellerCreateListingPage() {
         },
       })
 
+      addToast({
+        title: "Listing created",
+        description:
+          "Your listing was submitted and is pending admin review.",
+        type: "success",
+      })
       router.push("/dashboard/seller/my-listings")
     } catch (err) {
-      setSubmitError(
+      const message =
         err instanceof Error
           ? err.message
           : "Failed to create listing. Please try again."
-      )
+      addToast({
+        title: "Could not create listing",
+        description: message,
+        type: "error",
+      })
+      setSubmitError(message)
     } finally {
       setIsSubmitting(false)
     }
@@ -806,7 +824,7 @@ export default function SellerCreateListingPage() {
             </p>
 
             {images.length >= MAX_LISTING_IMAGES ? (
-              <div className="mt-3 flex items-center gap-2 rounded-2xl border border-dashed border-[#14301F]/15 bg-[#F7F3EA] px-4 py-4 text-sm text-[#14301F]/65">
+              <div className="mt-3 flex items-center gap-2 rounded-2xl border border-dashed border-[#14301F]/15 bg-white px-4 py-4 text-sm text-[#14301F]/65">
                 <CheckCircle2
                   aria-hidden
                   className="size-4 shrink-0 text-[#31573F]"
@@ -828,7 +846,7 @@ export default function SellerCreateListingPage() {
                   "mt-3 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-7 text-center transition-all duration-200 focus-within:ring-2 focus-within:ring-[#31573F]/30 focus-within:ring-offset-2 focus-within:ring-offset-white",
                   isDragging
                     ? "border-[#31573F] bg-[#EDF3E4]"
-                    : "border-[#14301F]/20 bg-[#FBF8F1] hover:border-[#31573F]/50 hover:bg-[#F7F3EA]",
+                    : "border-[#14301F]/20 bg-white hover:border-[#31573F]/50 hover:bg-white",
                   isBusy && "pointer-events-none opacity-60"
                 )}
               >

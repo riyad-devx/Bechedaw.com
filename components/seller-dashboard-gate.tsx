@@ -52,15 +52,25 @@ export function SellerDashboardGate({ children }: { children: ReactNode }) {
   }
 
   if (user.sellerStatus !== "approved") {
+    const rejected = user.sellerStatus === "rejected"
     return (
       <div className="p-8">
         <h1 className="text-2xl font-semibold text-[#14301F]">
-          Seller application pending
+          {rejected
+            ? "Seller application not approved"
+            : "Seller application pending"}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-[#14301F]/70">
-          Your seller application is pending Admin approval. Seller Dashboard
-          access is locked until approved.
+          {rejected
+            ? "Your seller application was not approved. You can keep using buyer features from your user dashboard."
+            : "Your seller application is pending Admin approval. Seller Dashboard access is locked until approved."}
         </p>
+        <Link
+          href="/dashboard/user"
+          className="mt-3 inline-block rounded-full bg-[#14301F] px-5 py-2 text-sm font-semibold text-[#F7F3EA]"
+        >
+          Go to User Dashboard
+        </Link>
       </div>
     )
   }

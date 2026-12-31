@@ -3,7 +3,7 @@ import { ShieldX } from "lucide-react"
 
 export default function UnauthorizedPage() {
   return (
-    <main className="grid min-h-[60vh] place-items-center bg-[#F7F3EA] px-4 py-16">
+    <main className="grid min-h-[60vh] place-items-center bg-white px-4 py-16">
       <section className="max-w-lg text-center">
         <ShieldX aria-hidden="true" className="mx-auto size-10 text-[#8A2F1F]" />
         <p className="mt-5 text-sm font-semibold tracking-wide text-[#8A2F1F]">ACCESS NOT AVAILABLE</p>

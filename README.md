@@ -8,6 +8,7 @@
   A full-stack marketplace platform where users can explore products, sellers can manage listings, and administrators can manage the entire marketplace.
 </p>
 
+<<<<<<< HEAD
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-Framework-black?logo=next.js" alt="Next.js" />
   <img src="https://img.shields.io/badge/TypeScript-Language-blue?logo=typescript" alt="TypeScript" />
@@ -17,6 +18,19 @@
 </p>
 
 ---
+=======
+- Marketplace home page with responsive navigation and footer.
+- Buyer and seller registration, email/password and Google login, and Better Auth sessions.
+- Authenticated API requests using short-lived Better Auth JWTs.
+- Admin, buyer, and seller dashboards with seller approval gates.
+- Public listing search, category, condition, location, price, and sort controls with server pagination.
+- Listing detail page with category, seller rating, similar listings, wishlist toggles, and Stripe-backed Buy Now checkout.
+- Seller listing creation, editing, inventory, profile, sales, and purchase pages.
+- Admin management for users, sellers, applications, listings, categories, orders, payments, transactions, and reviews.
+- Validated profile and listing image upload routes, plus the Bechedaw Assistant chat UI.
+
+The Client uses the Express REST API at `http://localhost:5000` by default. Set `NEXT_PUBLIC_SERVER_API_URL` to use another API origin. Express Server routes are mounted at the origin root (for example `/listing`, `/payment/checkout`, `/assistant`) without an `/api` prefix. Only the Next.js internal handlers `/api/auth/*` and `/api/upload/*` live under `/api` on the Client. The legacy `/api/checkout_sessions` endpoint is retired and returns `410 Gone`; marketplace checkout uses the authenticated Server `POST /payment/checkout` flow.
+>>>>>>> e8a0f99 (Update frontend features and documentation)
 
 ## 🌐 Live Website
 
@@ -196,7 +210,28 @@ Add other authentication-related environment variables according to your existin
 npm run dev
 ```
 
+<<<<<<< HEAD
 Client runs at:
+=======
+Copy `.env.example` to `.env.local` and set the required values. Keep real credentials out of Git.
+
+Required environment variables:
+
+- `MONGODB_URI` — MongoDB connection string used by Better Auth.
+- `BETTER_AUTH_URL` — Client origin (`http://localhost:3000` locally).
+- `BETTER_AUTH_SECRET` — long random Better Auth signing secret.
+- `NEXT_PUBLIC_SERVER_API_URL` — Express Server origin (no trailing `/api`).
+- `IMGBB_API_KEY` — server-side ImgBB key for validated profile/listing image uploads.
+
+Optional environment variables:
+
+- `NEXT_PUBLIC_CONTACT_EMAIL` — recipient address used by the Contact page's `mailto:` handoff.
+- `ADMIN_EMAILS` — comma-separated allowlist that promotes matching accounts to Admin.
+- `BETTER_AUTH_TRUSTED_ORIGINS` (or legacy `TRUSTED_ORIGINS`) — comma-separated extra origins accepted by Better Auth, in addition to `BETTER_AUTH_URL` and the built-in production/local origins.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — enable Google login when both are set.
+
+To enable Google login, add `http://localhost:3000/api/auth/callback/google` (or `${BETTER_AUTH_URL}/api/auth/callback/google` in production) as an authorized redirect URI in Google Cloud Console.
+>>>>>>> e8a0f99 (Update frontend features and documentation)
 
 ```text
 http://localhost:3000
@@ -327,6 +362,7 @@ Server verification commands:
 npm run build
 ```
 
+<<<<<<< HEAD
 ---
 
 ## 🔒 Security
@@ -378,3 +414,22 @@ This project was developed for educational purposes as part of the Programming H
 <p align="center">
   Made with ❤️ by Tamim Mia Riyad
 </p>
+=======
+The Express backend is maintained separately in `D:\project\full-project\Bechedaw.com-Server`. See that repository's README for Server setup.
+
+## Deployment
+
+The Client is deployed as a Next.js app with Vercel. Configure the environment variables from `.env.example` in the Vercel project:
+
+- `BETTER_AUTH_URL` must be the public Client origin.
+- `NEXT_PUBLIC_SERVER_API_URL` must be the public Express Server origin (no `/api` suffix).
+- `MONGODB_URI`, `BETTER_AUTH_SECRET`, and `IMGBB_API_KEY` must be set as server-side secrets.
+- The Server's `CORS_ORIGIN` must include the exact public Client origin(s) you use.
+
+Client and Server changes that depend on each other should be deployed together only after explicit approval, using `vercel --prod` in each project.
+
+## Known integration limits
+
+- The Contact page validates fields client-side and opens a `mailto:` draft to `NEXT_PUBLIC_CONTACT_EMAIL`; there is no backend contact module.
+- In-app/email notifications and the admin Stripe refund integration depend on Server APIs/modules that are not yet available. The Client does not render fake notification data.
+>>>>>>> e8a0f99 (Update frontend features and documentation)

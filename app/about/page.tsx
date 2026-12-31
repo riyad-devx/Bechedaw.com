@@ -3,7 +3,7 @@ import { BadgeCheck, CircleCheck, HandHeart } from "lucide-react"
 
 export default function AboutPage() {
   return (
-    <main className="min-h-[70vh] bg-[#F7F3EA] px-4 py-14 sm:px-6 lg:px-8">
+    <main className="min-h-[70vh] bg-white px-4 py-14 sm:px-6 lg:px-8">
       <section className="mx-auto max-w-5xl">
         <p className="text-sm font-medium text-[#55745D]">About Bechedaw.com</p>
         <h1 className="mt-2 max-w-3xl text-4xl font-semibold tracking-tight text-[#14301F] sm:text-5xl">A community marketplace for useful pre-owned goods.</h1>

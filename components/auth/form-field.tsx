@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 export function authFieldClass(hasError?: boolean, className?: string) {
   return cn(
-    "h-12 w-full rounded-xl border bg-[#FBF8F1] px-4 text-[15px] text-[#14301F] shadow-[inset_0_1px_2px_rgba(20,48,31,0.04)] transition-colors duration-200 outline-none placeholder:text-[#14301F]/40 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
+    "h-12 w-full rounded-xl border bg-white px-4 text-[15px] text-[#14301F] shadow-[inset_0_1px_2px_rgba(20,48,31,0.04)] transition-colors duration-200 outline-none placeholder:text-[#14301F]/40 focus:ring-2 disabled:cursor-not-allowed disabled:opacity-60",
     hasError
       ? "border-[#8A2F1F]/65 focus:border-[#8A2F1F] focus:ring-[#8A2F1F]/15"
       : "border-[#14301F]/15 focus:border-[#31573F]/55 focus:ring-[#31573F]/15",

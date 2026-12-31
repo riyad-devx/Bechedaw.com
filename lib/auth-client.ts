@@ -3,8 +3,12 @@ import { inferAdditionalFields } from "better-auth/client/plugins"
 
 import type { auth } from "@/lib/auth"
 
+// In the browser, auth requests go to the same origin so the HttpOnly session
+// cookie is always set on the Next.js app. During SSR, use the configured app URL.
 export const authClient = createAuthClient({
-  /** The base URL of the server (optional if you're using the same domain) */
-  baseURL: process.env.BETTER_AUTH_URL as string,
+  baseURL:
+    typeof window !== "undefined"
+      ? window.location.origin
+      : process.env.BETTER_AUTH_URL,
   plugins: [inferAdditionalFields<typeof auth>()],
 })

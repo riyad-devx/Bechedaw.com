@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 
-import { AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
+import { AdminButton, ConfirmDialog, AdminTableSkeleton } from "@/components/admin/admin-ui-kit"
+import { AdminEmptyState, AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
+import { useToast } from "@/components/ui/toast"
 import { apiFetch } from "@/lib/server-api"
 import {
   fetchAdminOrder,
@@ -11,6 +13,7 @@ import {
 } from "@/lib/admin-api"
 
 export default function AdminOrdersPage() {
+  const { addToast } = useToast()
   const [orders, setOrders] = useState<AdminOrder[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -23,6 +26,7 @@ export default function AdminOrdersPage() {
   const [detail, setDetail] = useState<AdminOrder | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [confirmRefund, setConfirmRefund] = useState<AdminOrder | null>(null)
 
   async function load() {
     setIsLoading(true)
@@ -60,18 +64,23 @@ export default function AdminOrdersPage() {
   }
 
   async function handleRefund(order: AdminOrder) {
-    if (!window.confirm(`Mark order ${order._id} and its payment record as refunded? This updates records only; it does not issue a gateway refund.`)) return
     setError(null)
     setNotice(null)
     try {
-      await apiFetch(`/api/admin/orders/${order._id}`, {
+      await apiFetch(`/admin/orders/${encodeURIComponent(order._id)}`, {
         method: "PATCH",
         body: { status: "refunded" },
       })
-      setNotice("Order and payment records marked refunded. No gateway refund was issued.")
+      const message =
+        "Order and payment records marked refunded. No gateway refund was issued."
+      setNotice(message)
+      addToast({ title: "Order refunded", description: message, type: "success" })
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update the order")
+      const message =
+        err instanceof Error ? err.message : "Failed to update the order"
+      setError(message)
+      addToast({ title: "Refund failed", description: message, type: "error" })
     }
   }
 
@@ -85,9 +94,9 @@ export default function AdminOrdersPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search order, buyer, or seller"
-          className="h-10 w-56 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-4 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
+          className="h-10 w-56 rounded-xl border border-[#14301F]/15 bg-white px-4 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
         />
-        <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
+        <select value={status} onChange={(event) => setStatus(event.target.value)} className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
           <option value="">Any status</option>
           <option value="pending">pending</option>
           <option value="confirmed">confirmed</option>
@@ -96,7 +105,7 @@ export default function AdminOrdersPage() {
           <option value="cancelled">cancelled</option>
           <option value="refunded">refunded</option>
         </select>
-        <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
+        <select value={paymentStatus} onChange={(event) => setPaymentStatus(event.target.value)} className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15">
           <option value="">Any payment status</option>
           <option value="unpaid">unpaid</option>
           <option value="paid">paid</option>
@@ -107,24 +116,22 @@ export default function AdminOrdersPage() {
           type="date"
           value={dateFrom}
           onChange={(event) => setDateFrom(event.target.value)}
-          className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F]"
+          className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F]"
         />
         <input
           type="date"
           value={dateTo}
           onChange={(event) => setDateTo(event.target.value)}
-          className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F]"
+          className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F]"
         />
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-sm text-[#14301F]/70">Loading...</div>
+        <AdminTableSkeleton rows={6} columns={8} />
       ) : error ? (
-        <div className="p-8">
-          <p role="alert" className="text-sm text-[#8A2F1F]">{error}</p>
-        </div>
+        <AdminNotice tone="error">{error}</AdminNotice>
       ) : orders.length === 0 ? (
-        <div className="p-8 text-center text-sm text-[#14301F]/70">No orders found.</div>
+        <AdminEmptyState title="No orders found" description="Try adjusting your search or filters." />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#14301F]/10 bg-white/60">
           <table className="w-full text-left text-sm">
@@ -152,19 +159,9 @@ export default function AdminOrdersPage() {
                   <td className="px-4 py-3 text-[#14301F]/80">{order.paymentStatus}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => void handleView(order)}
-                        className="rounded-md border border-[#1F4630] px-3 py-1 text-xs font-medium text-[#1F4630] hover:bg-[#1F4630] hover:text-white transition-colors"
-                      >
-                        View
-                      </button>
+                      <AdminButton variant="view" onClick={() => void handleView(order)}>View</AdminButton>
                       {order.paymentStatus === "paid" && order.status !== "refunded" && (
-                        <button
-                          onClick={() => void handleRefund(order)}
-                          className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white transition-colors"
-                        >
-          Mark refunded
-                        </button>
+                        <AdminButton variant="danger" onClick={() => setConfirmRefund(order)}>Mark refunded</AdminButton>
                       )}
                     </div>
                   </td>
@@ -190,6 +187,22 @@ export default function AdminOrdersPage() {
       )}
 
       {detailError && <p role="alert" className="text-sm text-[#8A2F1F]">{detailError}</p>}
+
+      <ConfirmDialog
+        open={confirmRefund !== null}
+        title="Refund order"
+        message={
+          confirmRefund
+            ? `Mark order ${confirmRefund._id} and its payment record as refunded? This updates records only; it does not issue a gateway refund.`
+            : ""
+        }
+        confirmLabel="Confirm"
+        onCancel={() => setConfirmRefund(null)}
+        onConfirm={() => {
+          if (confirmRefund) void handleRefund(confirmRefund)
+          setConfirmRefund(null)
+        }}
+      />
     </div>
   )
 }

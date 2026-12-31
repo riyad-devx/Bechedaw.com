@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import type { FormEvent } from "react"
 import { AlertCircle, ArrowRight, Info, Mail } from "lucide-react"
 
+import { useToast } from "@/components/ui/toast"
 import { cn } from "@/lib/utils"
 
 type FormStatus = "idle" | "invalid" | "not-connected"
@@ -11,6 +12,7 @@ type FormStatus = "idle" | "invalid" | "not-connected"
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export function NewsletterForm() {
+  const { addToast } = useToast()
   const inputId = useId()
   const errorId = `${inputId}-error`
   const statusId = `${inputId}-status`
@@ -33,11 +35,22 @@ export function NewsletterForm() {
 
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setStatus("invalid")
+      addToast({
+        title: "Invalid email",
+        description: validationMessage,
+        type: "error",
+      })
       return
     }
 
     // UI only for now: show a neutral notice instead of a fake success state.
     setStatus("not-connected")
+    addToast({
+      title: "Newsletter not connected yet",
+      description:
+        "Newsletter subscriptions aren't available yet. Please check back later.",
+      type: "info",
+    })
   }
 
   const handleChange = (value: string) => {
@@ -76,7 +89,7 @@ export function NewsletterForm() {
             aria-invalid={isInvalid}
             aria-describedby={describedBy}
             className={cn(
-              "h-12 w-full rounded-full border bg-[#F7F3EA] pr-4 pl-11 text-base text-[#14301F] shadow-[inset_0_1px_2px_rgba(20,48,31,0.05)] transition-colors duration-200 outline-none placeholder:text-[#14301F]/50 sm:text-[15px]",
+              "h-12 w-full rounded-full border bg-white pr-4 pl-11 text-base text-[#14301F] shadow-[inset_0_1px_2px_rgba(20,48,31,0.05)] transition-colors duration-200 outline-none placeholder:text-[#14301F]/50 sm:text-[15px]",
               isInvalid
                 ? "border-[#8A2F1F]/65 focus:border-[#8A2F1F] focus:ring-2 focus:ring-[#8A2F1F]/15"
                 : "border-[#14301F]/12 focus:border-[#31573F]/50 focus:ring-2 focus:ring-[#31573F]/15"
@@ -86,7 +99,7 @@ export function NewsletterForm() {
 
         <button
           type="submit"
-          className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#14301F] px-6 text-sm font-semibold text-[#F7F3EA] shadow-[0_18px_34px_-20px_rgba(20,48,31,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1F4630] focus-visible:ring-2 focus-visible:ring-[#31573F]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-[#DCE5D0] focus-visible:outline-none active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+          className="group inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-[#14301F] px-6 text-sm font-semibold text-[#F7F3EA] shadow-[0_18px_34px_-20px_rgba(20,48,31,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#1F4630] focus-visible:ring-2 focus-visible:ring-[#31573F]/45 focus-visible:ring-offset-2 focus-visible:ring-offset-white focus-visible:outline-none active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
         >
           Subscribe
           <ArrowRight

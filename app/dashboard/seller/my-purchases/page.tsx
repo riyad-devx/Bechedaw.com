@@ -30,7 +30,7 @@ export default function SellerMyPurchasesPage() {
 
     async function load() {
       try {
-        const result = await apiFetch<unknown>("/api/order/buyer")
+        const result = await apiFetch<unknown>("/order/buyer")
         if (cancelled) return
         setOrders(extractList<Order>(result, "orders"))
         setError(null)
@@ -117,7 +117,7 @@ export default function SellerMyPurchasesPage() {
                         {getOrderListingTitle(order)}
                       </td>
                       <td className="px-4 py-3 text-[#14301F]/80">
-                        {formatPrice(order.amount)}
+                        ৳{formatPrice(order.amount)}
                       </td>
                       <td className="px-4 py-3 text-[#14301F]/80">
                         {order.paymentStatus ?? "pending"}

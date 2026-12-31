@@ -41,7 +41,7 @@ function FeaturedListingCard({ listing, categoryName }: FeaturedListingCardProps
     <article
       className="group flex flex-col overflow-hidden rounded-[1.75rem] border border-[#14301F]/10 bg-white shadow-[0_12px_36px_-28px_rgba(20,48,31,0.55)] transition-all duration-300 hover:-translate-y-1 hover:border-[#31573F]/35 hover:shadow-[0_26px_54px_-30px_rgba(20,48,31,0.5)]"
     >
-      <div className="relative group aspect-[4/3] overflow-hidden bg-[#E9EDB9]">
+      <div className="relative group aspect-[4/3] overflow-hidden bg-gray-100">
         {image ? (
           <ListingImage image={image} alt={listing.title || "Marketplace listing"} />
         ) : (
@@ -141,7 +141,7 @@ export function FeaturedListings({ categories }: FeaturedListingsProps) {
 
     // Try fetching featured listings first
     try {
-      const result = await apiFetch<unknown>("/api/listing", {
+      const result = await apiFetch<unknown>("/listing", {
         includeAuth: false,
         query: { featured: true, limit: 6 },
       })
@@ -159,7 +159,7 @@ export function FeaturedListings({ categories }: FeaturedListingsProps) {
     // Fallback: fetch approved active listings if no featured listings found
     if (!fallbackLoaded) {
       try {
-        const result = await apiFetch<unknown>("/api/listing", {
+        const result = await apiFetch<unknown>("/listing", {
           includeAuth: false,
           query: { status: 'approved', limit: 6 },
         })
@@ -193,7 +193,7 @@ export function FeaturedListings({ categories }: FeaturedListingsProps) {
   }
 
   return (
-    <section className="bg-[#FBF8F1] px-4 py-16 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="featured-title">
+    <section className="bg-white px-4 py-16 sm:px-6 lg:px-8 lg:py-20" aria-labelledby="featured-title">
       <div className="mx-auto max-w-7xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

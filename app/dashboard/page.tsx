@@ -1,16 +1,34 @@
-import type { Metadata } from "next"
+"use client"
 
-export const metadata: Metadata = {
-  title: "Dashboard | Bechedaw.com",
-}
+import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 
-export default function DashboardPage() {
+import { authClient } from "@/lib/auth-client"
+
+export default function DashboardRedirectPage() {
+  const router = useRouter()
+  const { data, isPending, error } = authClient.useSession()
+
+  useEffect(() => {
+    if (isPending) return
+    if (error || !data?.user) {
+      router.replace("/login")
+      return
+    }
+
+    const user = data.user as { role?: string | null; sellerStatus?: string | null }
+    if (user.role === "admin") {
+      router.replace("/dashboard/admin")
+    } else if (user.role === "seller") {
+      router.replace("/dashboard/seller")
+    } else {
+      router.replace("/dashboard/user")
+    }
+  }, [data, error, isPending, router])
+
   return (
-    <div className="p-8">
-      <h1 className="text-3xl font-semibold text-[#14301F]">Dashboard</h1>
-      <p className="mt-4 text-sm leading-relaxed text-[#14301F]/70">
-        Your dashboard is coming soon.
-      </p>
+    <div className="p-8 text-sm text-[#14301F]/70" role="status">
+      Redirecting to your dashboard…
     </div>
   )
 }

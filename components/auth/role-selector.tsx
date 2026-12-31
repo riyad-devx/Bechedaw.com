@@ -68,7 +68,7 @@ export function RoleSelector({
                 "relative flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 transition-all duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#31573F]/35 has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-[#FBF8F1]",
                 active
                   ? "border-[#31573F] bg-[#EDF3E4] shadow-[0_14px_30px_-24px_rgba(20,48,31,0.8)]"
-                  : "border-[#14301F]/12 bg-[#FBF8F1] hover:border-[#31573F]/40 hover:bg-[#F7F3EA]",
+                  : "border-[#14301F]/12 bg-white hover:border-[#31573F]/40 hover:bg-white",
                 disabled && "cursor-not-allowed opacity-60"
               )}
             >

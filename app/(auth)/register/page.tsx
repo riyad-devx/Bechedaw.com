@@ -16,7 +16,7 @@ export default function RegisterPage() {
       title={
         <>
           Give pre-owned goods a{" "}
-          <span className="text-[#DCE5D0] italic">new home.</span>
+          <span className="text-[#31573F] italic">new home.</span>
         </>
       }
       description="Create one account to shop verified listings or apply to sell pre-owned items in your community."

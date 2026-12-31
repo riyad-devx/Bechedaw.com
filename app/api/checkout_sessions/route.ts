@@ -1,39 +1,20 @@
-import { NextResponse } from 'next/server'
-import { headers } from 'next/headers'
+import { NextResponse } from "next/server"
 
-import { stripe } from '../../../lib/stripe'
-
+/**
+ * Legacy Stripe Checkout Session endpoint.
+ *
+ * Marketplace checkout now goes through the Express Server
+ * (`POST /payment/checkout`), which requires authentication and reads the
+ * authoritative listing price from MongoDB. This route is intentionally
+ * retired so it cannot create unauthenticated Stripe sessions or expose raw
+ * upstream error messages.
+ */
 export async function POST() {
-  try {
-    const headersList = await headers()
-    const origin = headersList.get('origin') ?? process.env.BETTER_AUTH_URL
-    const priceId = process.env.STRIPE_PREMIUM_PRICE_ID
-    if (!origin || !priceId) {
-      return NextResponse.json(
-        { error: 'Checkout is not configured.' },
-        { status: 503 },
-      )
-    }
-
-    const session = await stripe.checkout.sessions.create({
-      line_items: [
-        {
-          price: priceId,
-          quantity: 1,
-        },
-      ],
-      mode: 'payment',
-      success_url: `${origin}/dashboard/user?checkout=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${origin}/dashboard/user?checkout=cancelled`,
-    });
-    if (!session.url) {
-      return NextResponse.json({ error: 'Stripe did not return a checkout URL.' }, { status: 502 })
-    }
-    return NextResponse.redirect(session.url, 303)
-  } catch {
-    return NextResponse.json(
-      { error: 'Checkout could not be created. Please try again.' },
-      { status: 500 }
-    )
-  }
+  return NextResponse.json(
+    {
+      error:
+        "This checkout endpoint has been retired. Please start checkout from a listing page.",
+    },
+    { status: 410 }
+  )
 }

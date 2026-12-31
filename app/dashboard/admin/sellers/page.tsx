@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react"
 
+import { AdminButton, ConfirmDialog, AdminTableSkeleton } from "@/components/admin/admin-ui-kit"
+import { AdminEmptyState, AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
+import { useToast } from "@/components/ui/toast"
 import { apiFetch } from "@/lib/server-api"
 import {
   fetchAdminSeller,
@@ -13,14 +16,16 @@ import {
 } from "@/lib/admin-api"
 
 export default function AdminSellersPage() {
+  const { addToast } = useToast()
   const [sellers, setSellers] = useState<AdminSeller[]>([])
   const [applications, setApplications] = useState<SellerApplication[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [statusFilter, setStatusFilter] = useState("")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
   const [detail, setDetail] = useState<AdminSellerDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
+  const [banTarget, setBanTarget] = useState<{ title: string; message: string; action: () => void | Promise<void> } | null>(null)
+  const [reviewTarget, setReviewTarget] = useState<{ application: SellerApplication; status: "approved" | "rejected" } | null>(null)
 
   async function load() {
     setIsLoading(true)
@@ -43,29 +48,29 @@ export default function AdminSellersPage() {
     void load()
   }, [statusFilter])
 
-  async function handleToggleBan(seller: AdminSeller) {
-    if (
-      !window.confirm(
-        seller.isBanned
-          ? `Unban ${seller.name}?`
-          : `Ban ${seller.name}?`
-      )
-    ) {
-      return
-    }
+  async function runToggleBan(seller: AdminSeller) {
     try {
-      await apiFetch(`/api/admin/sellers/${seller._id}`, {
+      await apiFetch(`/admin/sellers/${seller._id}`, {
         method: "PATCH",
         body: { isBanned: !seller.isBanned },
       })
+      addToast({
+        title: seller.isBanned ? "Seller unbanned" : "Seller banned",
+        description: seller.isBanned
+          ? `${seller.name} can access seller features again.`
+          : `${seller.name} has been banned.`,
+        type: "success",
+      })
       await load()
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Failed to update seller")
+      const message =
+        err instanceof Error ? err.message : "Failed to update seller"
+      setError(message)
+      addToast({ title: "Update failed", description: message, type: "error" })
     }
   }
 
   async function handleView(seller: AdminSeller) {
-    setSelectedId(seller._id)
     setDetail(null)
     setDetailError(null)
     try {
@@ -76,33 +81,42 @@ export default function AdminSellersPage() {
     }
   }
 
-  async function handleReviewApplication(application: SellerApplication, status: "approved" | "rejected") {
-    if (!window.confirm(`Review application for ${application.businessName}?`)) return
+  async function runReviewApplication(application: SellerApplication, status: "approved" | "rejected") {
     try {
-      await apiFetch(`/api/seller-application/${application._id}/review`, {
+      await apiFetch(`/seller-application/${application._id}/review`, {
         method: "PATCH",
         body: { status },
       })
+      addToast({
+        title: status === "approved" ? "Application approved" : "Application rejected",
+        description:
+          status === "approved"
+            ? "The seller application has been approved."
+            : "The seller application has been rejected.",
+        type: "success",
+      })
       await load()
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Failed to review application")
+      const message =
+        err instanceof Error ? err.message : "Failed to review application"
+      setError(message)
+      addToast({ title: "Review failed", description: message, type: "error" })
     }
   }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-semibold text-[#14301F]">Manage Sellers</h1>
-        <p className="mt-4 text-sm leading-relaxed text-[#14301F]/70">
-          List sellers, filter by status, and review seller applications.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Manage Sellers"
+        description="List sellers, filter by status, and review seller applications."
+      />
+      {error ? <AdminNotice tone="error">{error}</AdminNotice> : null}
 
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-[#14301F]/10 bg-white/60 p-4">
         <select
           value={statusFilter}
           onChange={(event) => setStatusFilter(event.target.value)}
-          className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
+          className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
         >
           <option value="">All statuses</option>
           <option value="pending">Pending</option>
@@ -112,13 +126,9 @@ export default function AdminSellersPage() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-sm text-[#14301F]/70">Loading...</div>
-      ) : error ? (
-        <div className="p-8">
-          <p role="alert" className="text-sm text-[#8A2F1F]">{error}</p>
-        </div>
+        <AdminTableSkeleton rows={6} columns={6} />
       ) : sellers.length === 0 ? (
-        <div className="p-8 text-center text-sm text-[#14301F]/70">No sellers found.</div>
+        <AdminEmptyState title="No sellers found" description="Try adjusting the status filter." />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#14301F]/10 bg-white/60">
           <table className="w-full text-left text-sm">
@@ -142,18 +152,21 @@ export default function AdminSellersPage() {
                   <td className="px-4 py-3 text-[#14301F]/80">{seller.orderCount}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => void handleView(seller)}
-                        className="rounded-md border border-[#1F4630] px-3 py-1 text-xs font-medium text-[#1F4630] hover:bg-[#1F4630] hover:text-white transition-colors"
-                      >
-                        View
-                      </button>
-                      <button
-                        onClick={() => void handleToggleBan(seller)}
-                        className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                      <AdminButton variant="view" onClick={() => void handleView(seller)}>View</AdminButton>
+                      <AdminButton
+                        variant={seller.isBanned ? "success" : "danger"}
+                        onClick={() =>
+                          setBanTarget({
+                            title: seller.isBanned ? "Unban seller" : "Ban seller",
+                            message: seller.isBanned
+                              ? `Unban ${seller.name}?`
+                              : `Ban ${seller.name}?`,
+                            action: () => void runToggleBan(seller),
+                          })
+                        }
                       >
                         {seller.isBanned ? "Unban" : "Ban"}
-                      </button>
+                      </AdminButton>
                     </div>
                   </td>
                 </tr>
@@ -186,18 +199,30 @@ export default function AdminSellersPage() {
                   <td className="px-4 py-3">
                     {application.status === "pending" ? (
                       <div className="flex gap-2">
-                        <button
-                          onClick={() => void handleReviewApplication(application, "approved")}
-                          className="rounded-md border border-[#1F4630] px-3 py-1 text-xs font-medium text-[#1F4630] hover:bg-[#1F4630] hover:text-white transition-colors"
+                        <AdminButton
+                          variant="approve"
+                          size="sm"
+                          onClick={() =>
+                            setReviewTarget({
+                              application,
+                              status: "approved",
+                            })
+                          }
                         >
                           Approve
-                        </button>
-                        <button
-                          onClick={() => void handleReviewApplication(application, "rejected")}
-                          className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                        </AdminButton>
+                        <AdminButton
+                          variant="reject"
+                          size="sm"
+                          onClick={() =>
+                            setReviewTarget({
+                              application,
+                              status: "rejected",
+                            })
+                          }
                         >
                           Reject
-                        </button>
+                        </AdminButton>
                       </div>
                     ) : (
                       <span className="text-xs text-[#14301F]/60">Reviewed</span>
@@ -284,6 +309,34 @@ export default function AdminSellersPage() {
       )}
 
       {detailError && <p role="alert" className="text-sm text-[#8A2F1F]">{detailError}</p>}
+
+      <ConfirmDialog
+        open={banTarget !== null}
+        title={banTarget?.title ?? ""}
+        message={banTarget?.message ?? ""}
+        confirmLabel="Confirm"
+        onCancel={() => setBanTarget(null)}
+        onConfirm={() => {
+          if (banTarget?.action) void banTarget.action()
+          setBanTarget(null)
+        }}
+      />
+
+      <ConfirmDialog
+        open={reviewTarget !== null}
+        title={reviewTarget?.status === "approved" ? "Approve application" : "Reject application"}
+        message={
+          reviewTarget
+            ? `${reviewTarget.status === "approved" ? "Approve" : "Reject"} ${reviewTarget.application.businessName}?`
+            : ""
+        }
+        confirmLabel="Confirm"
+        onCancel={() => setReviewTarget(null)}
+        onConfirm={() => {
+          if (reviewTarget) void runReviewApplication(reviewTarget.application, reviewTarget.status)
+          setReviewTarget(null)
+        }}
+      />
     </div>
   )
 }

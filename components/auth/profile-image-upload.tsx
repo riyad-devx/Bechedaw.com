@@ -106,7 +106,7 @@ export function ProfileImageUpload({
       />
 
       {previewUrl ? (
-        <div className="rounded-2xl border border-[#14301F]/12 bg-[#FBF8F1] p-3">
+        <div className="rounded-2xl border border-[#14301F]/12 bg-white p-3">
           <div className="flex items-center gap-4">
             <div className="relative size-20 shrink-0 overflow-hidden rounded-2xl border border-[#14301F]/10 bg-[#E7EEDC]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -116,7 +116,7 @@ export function ProfileImageUpload({
                 className="size-full object-cover"
               />
               {uploading ? (
-                <span className="absolute inset-0 grid place-items-center bg-[#14301F]/60 text-[#F7F3EA]">
+                <span className="absolute inset-0 grid place-items-center bg-white/80 text-[#14301F]">
                   <Loader2 aria-hidden className="size-5 animate-spin" />
                 </span>
               ) : null}
@@ -135,7 +135,7 @@ export function ProfileImageUpload({
                   htmlFor={id}
                   aria-disabled={isBusy}
                   className={cn(
-                    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#14301F]/15 bg-[#F7F3EA] px-3 py-1.5 text-xs font-semibold text-[#14301F] transition-colors hover:border-[#31573F]/45 hover:bg-[#EDF3E4] focus-within:ring-2 focus-within:ring-[#31573F]/35",
+                    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#14301F]/15 bg-white px-3 py-1.5 text-xs font-semibold text-[#14301F] transition-colors hover:border-[#31573F]/45 hover:bg-[#EDF3E4] focus-within:ring-2 focus-within:ring-[#31573F]/35",
                     isBusy && "pointer-events-none opacity-50"
                   )}
                 >
@@ -168,7 +168,7 @@ export function ProfileImageUpload({
             "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed px-4 py-6 text-center transition-all duration-200 focus-within:ring-2 focus-within:ring-[#31573F]/35 focus-within:ring-offset-2 focus-within:ring-offset-[#FBF8F1]",
             isDragging
               ? "border-[#31573F] bg-[#EDF3E4]"
-              : "border-[#14301F]/20 bg-[#FBF8F1] hover:border-[#31573F]/50 hover:bg-[#F7F3EA]",
+              : "border-[#14301F]/20 bg-white hover:border-[#31573F]/50 hover:bg-white",
             isBusy && "pointer-events-none opacity-60"
           )}
         >

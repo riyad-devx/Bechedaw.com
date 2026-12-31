@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 
-import { AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
+import { AdminButton, ConfirmDialog, AdminTableSkeleton } from "@/components/admin/admin-ui-kit"
+import { AdminEmptyState, AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
+import { useToast } from "@/components/ui/toast"
 import { apiFetch } from "@/lib/server-api"
 import {
   fetchAdminUser,
@@ -12,6 +14,7 @@ import {
 } from "@/lib/admin-api"
 
 export default function AdminUsersPage() {
+  const { addToast } = useToast()
   const [users, setUsers] = useState<AdminUser[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -21,6 +24,11 @@ export default function AdminUsersPage() {
   const [detail, setDetail] = useState<AdminUserDetail | null>(null)
   const [detailError, setDetailError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [confirm, setConfirm] = useState<{
+    title: string
+    message: string
+    action: () => void | Promise<void>
+  } | null>(null)
 
   async function load() {
     setIsLoading(true)
@@ -43,40 +51,45 @@ export default function AdminUsersPage() {
     void load()
   }, [search, role, isBanned])
 
-  async function handleToggleBan(user: AdminUser) {
-    if (
-      !window.confirm(
-        user.isBanned
-          ? `Unban ${user.name}?`
-          : `Ban ${user.name}? This will prevent the account from signing in.`
-      )
-    ) {
-      return
-    }
+  async function runToggleBan(user: AdminUser) {
     setError(null)
     setNotice(null)
     try {
-      await apiFetch(`/api/admin/users/${user._id}`, {
+      await apiFetch(`/admin/users/${user._id}`, {
         method: "PATCH",
         body: { isBanned: !user.isBanned },
       })
-      setNotice(user.isBanned ? `${user.name} can sign in again.` : `${user.name} is banned.`)
+      const message = user.isBanned
+        ? `${user.name} can sign in again.`
+        : `${user.name} is banned.`
+      setNotice(message)
+      addToast({
+        title: user.isBanned ? "User unbanned" : "User banned",
+        description: message,
+        type: "success",
+      })
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update user")
+      const message = err instanceof Error ? err.message : "Failed to update user"
+      setError(message)
+      addToast({ title: "Update failed", description: message, type: "error" })
     }
   }
 
-  async function handlePromote(user: AdminUser) {
-    if (!window.confirm(`Promote ${user.name} to an approved seller?`)) return
+  async function runPromote(user: AdminUser) {
     setError(null)
     setNotice(null)
     try {
-      await apiFetch(`/api/admin/users/${user._id}/promote`, { method: "POST" })
-      setNotice(`${user.name} is now an approved seller.`)
+      await apiFetch(`/admin/users/${user._id}/promote`, { method: "POST" })
+      const message = `${user.name} is now an approved seller.`
+      setNotice(message)
+      addToast({ title: "User promoted", description: message, type: "success" })
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to promote user")
+      const message =
+        err instanceof Error ? err.message : "Failed to promote user"
+      setError(message)
+      addToast({ title: "Promotion failed", description: message, type: "error" })
     }
   }
 
@@ -101,12 +114,12 @@ export default function AdminUsersPage() {
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="Search name or email"
-          className="h-10 w-56 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-4 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
+          className="h-10 w-56 rounded-xl border border-[#14301F]/15 bg-white px-4 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
         />
         <select
           value={role}
           onChange={(event) => setRole(event.target.value)}
-          className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
+          className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
         >
           <option value="">All roles</option>
           <option value="admin">Admin</option>
@@ -116,7 +129,7 @@ export default function AdminUsersPage() {
         <select
           value={isBanned}
           onChange={(event) => setIsBanned(event.target.value)}
-          className="h-10 rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
+          className="h-10 rounded-xl border border-[#14301F]/15 bg-white px-3 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15"
         >
           <option value="">Any ban status</option>
           <option value="true">Banned</option>
@@ -125,11 +138,11 @@ export default function AdminUsersPage() {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-sm text-[#14301F]/70">Loading...</div>
+        <AdminTableSkeleton rows={6} columns={7} />
       ) : error ? (
         <AdminNotice tone="error">{error}</AdminNotice>
       ) : users.length === 0 ? (
-        <div className="p-8 text-center text-sm text-[#14301F]/70">No users found.</div>
+        <AdminEmptyState title="No users found" description="Try adjusting your search or filters." />
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-[#14301F]/10 bg-white/60">
           <table className="w-full text-left text-sm">
@@ -155,26 +168,42 @@ export default function AdminUsersPage() {
                   <td className="px-4 py-3 text-[#14301F]/80">{user.orderCount ?? 0}</td>
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => void handleView(user)}
-                        className="rounded-md border border-[#1F4630] px-3 py-1 text-xs font-medium text-[#1F4630] hover:bg-[#1F4630] hover:text-white transition-colors"
-                      >
-                        View
-                      </button>
-                      {user.role !== "seller" && user.role !== "admin" && (
-                        <button
-                          onClick={() => void handlePromote(user)}
-                          className="rounded-md border border-[#14301F] px-3 py-1 text-xs font-medium text-[#14301F] hover:bg-[#14301F] hover:text-white transition-colors"
+                      <AdminButton variant="view" onClick={() => void handleView(user)}>View</AdminButton>
+                      {(user.role !== "admin" &&
+                        (user.role !== "seller" || user.sellerStatus === "pending")) && (
+                        <AdminButton
+                          variant="edit"
+                          onClick={() =>
+                            setConfirm({
+                              title:
+                                user.role === "seller"
+                                  ? "Approve seller"
+                                  : "Promote user",
+                              message:
+                                user.role === "seller"
+                                  ? `Approve ${user.name}'s seller account?`
+                                  : `Promote ${user.name} to an approved seller?`,
+                              action: () => void runPromote(user),
+                            })
+                          }
                         >
-                          Promote to seller
-                        </button>
+                          {user.role === "seller" ? "Approve" : "Promote to seller"}
+                        </AdminButton>
                       )}
-                      <button
-                        onClick={() => void handleToggleBan(user)}
-                        className="rounded-md border border-red-500 px-3 py-1 text-xs font-medium text-red-500 hover:bg-red-500 hover:text-white transition-colors"
+                      <AdminButton
+                        variant={user.isBanned ? "success" : "danger"}
+                        onClick={() =>
+                          setConfirm({
+                            title: user.isBanned ? "Unban user" : "Ban user",
+                            message: user.isBanned
+                              ? `Unban ${user.name}?`
+                              : `Ban ${user.name}? This will prevent the account from signing in.`,
+                            action: () => void runToggleBan(user),
+                          })
+                        }
                       >
                         {user.isBanned ? "Unban" : "Ban"}
-                      </button>
+                      </AdminButton>
                     </div>
                   </td>
                 </tr>
@@ -183,6 +212,18 @@ export default function AdminUsersPage() {
           </table>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirm !== null}
+        title={confirm?.title ?? ""}
+        message={confirm?.message ?? ""}
+        confirmLabel="Confirm"
+        onCancel={() => setConfirm(null)}
+        onConfirm={() => {
+          if (confirm) void confirm.action()
+          setConfirm(null)
+        }}
+      />
 
       {detail && (
         <div className="rounded-2xl border border-[#14301F]/10 bg-white/60 p-4">

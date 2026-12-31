@@ -24,7 +24,7 @@ export function Hero() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative isolate overflow-hidden bg-[#F7F3EA] text-[#14301F]"
+      className="relative isolate overflow-hidden bg-white text-[#14301F]"
     >
       <div
         aria-hidden
@@ -63,32 +63,33 @@ export function Hero() {
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-relaxed text-[#14301F]/70 sm:text-lg">
-              Bechedaw.com is a trusted marketplace where you can buy and sell
-              pre-owned items easily, safely and smartly.
+              Bechedaw.com is a trusted marketplace where you can buy and
+              sell pre-owned products easily, safely, and with community
+              reviews.
             </p>
 
             <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
               <Link
-                href="/browse"
+                href="/register"
                 className={cn(
                   buttonVariants({ size: "lg" }),
                   "group h-12 gap-2 rounded-full bg-[#14301F] px-6 text-sm font-semibold text-[#F7F3EA] shadow-[0_18px_32px_-18px_rgba(20,48,31,0.8)] hover:-translate-y-0.5 hover:bg-[#1F4630] focus-visible:ring-[#31573F]/40 sm:px-7"
                 )}
               >
-                Explore Listings
+                Start Selling
                 <ArrowUpRight
                   aria-hidden
                   className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 />
               </Link>
               <Link
-                href="/register"
+                href="/browse"
                 className={cn(
                   buttonVariants({ variant: "outline", size: "lg" }),
                   "h-12 rounded-full border-[#14301F]/20 bg-[#EFEADF]/70 px-6 text-sm font-semibold text-[#14301F] shadow-[0_12px_24px_-18px_rgba(20,48,31,0.4)] hover:-translate-y-0.5 hover:border-[#14301F]/30 hover:bg-[#E7E0D2] hover:text-[#14301F] focus-visible:ring-[#31573F]/40 sm:px-7"
                 )}
               >
-                Start Selling
+                Explore Listings
               </Link>
             </div>
           </div>
@@ -96,7 +97,7 @@ export function Hero() {
           <div className="relative mx-auto aspect-[5/4.85] w-full max-w-[540px] animate-in delay-150 duration-700 ease-out fade-in-0 fill-mode-both slide-in-from-bottom-4 motion-reduce:animate-none lg:max-w-none">
             <div
               aria-hidden
-              className="absolute top-[3%] right-[-2%] h-[80%] w-[80%] rotate-[8deg] rounded-[2.75rem] bg-[#DCE5D0] sm:rounded-[3.5rem]"
+              className="absolute top-[3%] right-[-2%] h-[80%] w-[80%] rotate-[8deg] rounded-[2.75rem] bg-gray-100 sm:rounded-[3.5rem]"
             />
             <div
               aria-hidden
@@ -115,15 +116,15 @@ export function Hero() {
               />
               <div
                 aria-hidden
-                className="absolute inset-0 bg-linear-to-t from-[#0B2115]/35 via-transparent to-transparent"
+                className="absolute inset-0 bg-linear-to-t from-[#14301F]/10 via-transparent to-transparent"
               />
-              <div className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#F7F3EA]/95 px-3.5 py-2 text-[11px] font-semibold text-[#14301F] shadow-lg backdrop-blur-sm sm:right-4 sm:bottom-4 sm:gap-2 sm:px-4 sm:text-xs">
+              <div className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3.5 py-2 text-[11px] font-semibold text-[#14301F] shadow-lg backdrop-blur-sm sm:right-4 sm:bottom-4 sm:gap-2 sm:px-4 sm:text-xs">
                 <BadgeCheck aria-hidden className="size-4 text-[#31573F]" />
                 Verified sellers
               </div>
             </div>
 
-            <div className="absolute top-[1%] left-0 h-[38%] w-[42%] -rotate-[4deg] overflow-hidden rounded-[1.25rem] border-[5px] border-[#F7F3EA] bg-[#ECE5D7] shadow-[0_24px_45px_-22px_rgba(20,48,31,0.55)] sm:rounded-[1.5rem] sm:border-[6px]">
+            <div className="absolute top-[1%] left-0 h-[38%] w-[42%] -rotate-[4deg] overflow-hidden rounded-[1.25rem] border-[5px] border-white bg-[#ECE5D7] shadow-[0_24px_45px_-22px_rgba(20,48,31,0.55)] sm:rounded-[1.5rem] sm:border-[6px]">
               <Image
                 src={HERO_IMAGES.sneaker.src}
                 alt={HERO_IMAGES.sneaker.alt}
@@ -133,7 +134,7 @@ export function Hero() {
               />
             </div>
 
-            <div className="absolute bottom-[3%] left-[5%] h-[33%] w-[40%] rotate-[3deg] overflow-hidden rounded-[1.25rem] border-[5px] border-[#F7F3EA] bg-[#E7E3DE] shadow-[0_24px_45px_-22px_rgba(20,48,31,0.55)] sm:rounded-[1.5rem] sm:border-[6px]">
+            <div className="absolute bottom-[3%] left-[5%] h-[33%] w-[40%] rotate-[3deg] overflow-hidden rounded-[1.25rem] border-[5px] border-white bg-[#E7E3DE] shadow-[0_24px_45px_-22px_rgba(20,48,31,0.55)] sm:rounded-[1.5rem] sm:border-[6px]">
               <Image
                 src={HERO_IMAGES.watch.src}
                 alt={HERO_IMAGES.watch.alt}

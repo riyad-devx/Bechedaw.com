@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { useToast } from "@/components/ui/toast"
 import { apiFetch } from "@/lib/server-api"
 import { cn } from "@/lib/utils"
 import LoadingShimmer from "@/components/ui/shimmer-card"
@@ -24,6 +25,7 @@ export default function UserProfilePage() {
     contactInfo: "",
     image: "",
   })
+  const { addToast } = useToast()
 
   useEffect(() => {
     async function load() {
@@ -41,7 +43,7 @@ export default function UserProfilePage() {
           contactInfo: result.contactInfo || "",
           image: result.image || "",
         })
-      } catch (err) {
+      } catch {
         setError("Could not load profile")
       }
       setIsLoading(false)
@@ -60,7 +62,6 @@ export default function UserProfilePage() {
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setIsSaving(true)
-    setError(null)
 
     try {
       await apiFetch("/api/user/profile", {
@@ -80,10 +81,19 @@ export default function UserProfilePage() {
         contactInfo: result.contactInfo || "",
         image: result.image || "",
       })
-      setError("Profile updated successfully!")
-      setTimeout(() => setError(null), 3000)
+      addToast({
+        title: "Profile updated",
+        description: "Your profile has been successfully updated.",
+        type: "success",
+        duration: 4000,
+      })
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to update profile")
+      addToast({
+        title: "Update failed",
+        description:
+          err instanceof Error ? err.message : "Failed to update profile",
+        type: "error",
+      })
     } finally {
       setIsSaving(false)
     }
@@ -113,12 +123,6 @@ export default function UserProfilePage() {
       {!isLoading && !error && user && (
         <div className="p-6">
           <h1 className="text-2xl font-semibold text-[#14301F] mb-6">Profile Management</h1>
-
-          {error && error !== "Profile updated successfully!" && (
-            <div className="rounded-lg bg-[#EF4444] p-4 mb-4">
-              <p className="text-sm text-white">{error}</p>
-            </div>
-          )}
 
           <form onSubmit={onSubmit} className="space-y-6">
             <div>

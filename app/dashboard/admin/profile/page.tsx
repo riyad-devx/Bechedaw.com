@@ -6,6 +6,7 @@ import { LoaderCircle, ShieldCheck } from "lucide-react"
 
 import { AdminNotice, AdminPageHeader } from "@/components/admin/admin-ui"
 import { ProfileImageUpload } from "@/components/auth/profile-image-upload"
+import { useToast } from "@/components/ui/toast"
 import { authClient } from "@/lib/auth-client"
 
 type ProfileUser = {
@@ -17,6 +18,7 @@ type ProfileUser = {
 }
 
 export default function AdminProfilePage() {
+  const { addToast } = useToast()
   const { data, isPending, error: sessionError } = authClient.useSession()
   const user = data?.user as ProfileUser | undefined
   const [name, setName] = useState("")
@@ -36,11 +38,14 @@ export default function AdminProfilePage() {
     event.preventDefault()
     const nextName = name.trim()
     if (!nextName) {
-      setError("Enter a name before saving.")
+      const message = "Enter a name before saving."
+      setError(message)
+      addToast({ title: "Validation error", description: message, type: "error" })
       return
     }
     if (imageError) {
       setError(imageError)
+      addToast({ title: "Image error", description: imageError, type: "error" })
       return
     }
     setIsSaving(true)
@@ -70,8 +75,20 @@ export default function AdminProfilePage() {
       setImageUrl(nextImage)
       setImageFile(null)
       setSuccess("Profile details saved.")
+      addToast({
+        title: "Profile updated",
+        description: "Your admin profile has been saved successfully.",
+        type: "success",
+      })
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Profile update failed.")
+      const message =
+        err instanceof Error ? err.message : "Profile update failed."
+      setError(message)
+      addToast({
+        title: "Profile update failed",
+        description: message,
+        type: "error",
+      })
     } finally {
       setIsSaving(false)
     }
@@ -79,8 +96,7 @@ export default function AdminProfilePage() {
 
   if (isPending) {
     return <div role="status" className="rounded-2xl border border-[#14301F]/10 bg-white/60 p-8 text-sm text-[#14301F]/70">Loading your admin profile…</div>
-  }
-  if (sessionError || !user) {
+  }  if (sessionError || !user) {
     return <AdminNotice tone="error">{sessionError?.message || "Your authenticated profile could not be loaded."}</AdminNotice>
   }
 
@@ -106,7 +122,7 @@ export default function AdminProfilePage() {
           <div className="space-y-5">
             <label className="block">
               <span className="text-sm font-semibold text-[#14301F]">Name</span>
-              <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-[#14301F]/15 bg-[#FBF8F1] px-3.5 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15" />
+              <input value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={100} className="mt-2 h-11 w-full rounded-xl border border-[#14301F]/15 bg-white px-3.5 text-sm text-[#14301F] outline-none focus:border-[#31573F]/55 focus:ring-2 focus:ring-[#31573F]/15" />
             </label>
             <label className="block">
               <span className="text-sm font-semibold text-[#14301F]">Email</span>
@@ -118,7 +134,7 @@ export default function AdminProfilePage() {
               {isSaving ? "Saving profile…" : "Save profile"}
             </button>
           </div>
-          <div className="rounded-2xl border border-[#14301F]/10 bg-[#FBF8F1]/65 p-4 sm:p-5">
+          <div className="rounded-2xl border border-[#14301F]/10 bg-white/65 p-4 sm:p-5">
             <ProfileImageUpload
               id="admin-profile-image"
               file={imageFile}

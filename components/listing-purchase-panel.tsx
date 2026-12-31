@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { Heart, ShieldCheck, Truck } from "lucide-react"
 
+import { useToast } from "@/components/ui/toast"
+import { authClient } from "@/lib/auth-client"
 import { apiFetch, extractList } from "@/lib/server-api"
 
 type PurchasePanelProps = {
@@ -15,6 +17,8 @@ type PurchasePanelProps = {
 
 export function ListingPurchasePanel({ listingId, price, isAvailable }: PurchasePanelProps) {
   const router = useRouter()
+  const { addToast } = useToast()
+  const { data: session, isPending: isSessionLoading } = authClient.useSession()
   const [shippingAddress, setShippingAddress] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -26,7 +30,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
     let cancelled = false
     async function loadWishlist() {
       try {
-        const result = await apiFetch<unknown>("/api/user/wishlist")
+        const result = await apiFetch<unknown>("/user/wishlist")
         const items = extractList<{ _id?: string; id?: string }>(result, "listings")
         if (!cancelled) {
           setWishlisted(items.some((item) => String(item._id ?? item.id) === listingId))
@@ -46,22 +50,35 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
     setWishlistBusy(true)
     setWishlistMessage(null)
     try {
-      await apiFetch("/api/user/wishlist", {
+      await apiFetch("/user/wishlist", {
         method: "PATCH",
         body: { listingId, add: !wishlisted },
       })
+      const added = !wishlisted
       setWishlisted((current) => !current)
+      addToast({
+        title: added ? "Added to wishlist" : "Removed from wishlist",
+        description: added
+          ? "This listing was saved to your wishlist."
+          : "This listing was removed from your wishlist.",
+        type: "success",
+      })
     } catch (err) {
       const status = typeof err === "object" && err !== null && "status" in err
         ? Number((err as { status?: unknown }).status)
         : 0
-      setWishlistMessage(
+      const message =
         status === 401
           ? "Sign in to save listings to your wishlist."
           : err instanceof Error
             ? err.message
             : "Could not update wishlist."
-      )
+      setWishlistMessage(message)
+      addToast({
+        title: "Wishlist update failed",
+        description: message,
+        type: "error",
+      })
     } finally {
       setWishlistBusy(false)
     }
@@ -69,13 +86,24 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
 
   async function handleBuyNow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isSubmitting) return
+    if (isSubmitting || isSessionLoading) return
+
+    // Guests must sign in before continuing to checkout.
+    if (!session?.user) {
+      const checkoutPath = `/checkout/${encodeURIComponent(listingId)}`
+      router.push(`/login?next=${encodeURIComponent(checkoutPath)}`)
+      return
+    }
+
     setIsSubmitting(true)
     setError(null)
 
     const trimmedAddress = shippingAddress.trim()
     if (trimmedAddress.length < 5) {
-      setError("Please enter a valid shipping address (at least 5 characters).")
+      const message =
+        "Please enter a valid shipping address (at least 5 characters)."
+      setError(message)
+      addToast({ title: "Validation error", description: message, type: "error" })
       setIsSubmitting(false)
       return
     }
@@ -95,7 +123,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
           onClick={handleWishlist}
           disabled={wishlistBusy}
           aria-pressed={wishlisted}
-          className="inline-flex items-center gap-2 rounded-full border border-[#14301F]/15 px-4 py-2 text-sm font-medium text-[#14301F] transition hover:bg-[#F7F3EA] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-full border border-[#14301F]/15 px-4 py-2 text-sm font-medium text-[#14301F] transition hover:bg-white disabled:opacity-60"
         >
           <Heart
             aria-hidden="true"
@@ -121,7 +149,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
       )}
 
       {isAvailable ? (
-        <form onSubmit={handleBuyNow} className="mt-5 border-t border-[#14301F]/10 pt-5">
+        <form onSubmit={handleBuyNow} noValidate className="mt-5 border-t border-[#14301F]/10 pt-5">
           <h2 className="text-sm font-semibold uppercase tracking-wide text-[#14301F]/60">
             Confirm shipping details
           </h2>
@@ -137,7 +165,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
             maxLength={500}
             required
             placeholder="House, road, area, city, and contact number"
-            className="mt-2 w-full rounded-2xl border border-[#14301F]/15 bg-[#FBF8F1] px-4 py-3 text-sm text-[#14301F] outline-none transition focus:border-[#55745D] focus:ring-2 focus:ring-[#55745D]/20"
+            className="mt-2 w-full rounded-2xl border border-[#14301F]/15 bg-white px-4 py-3 text-sm text-[#14301F] outline-none transition focus:border-[#55745D] focus:ring-2 focus:ring-[#55745D]/20"
           />
           {error && (
             <p role="alert" className="mt-3 text-sm text-[#8A2F1F]">
@@ -151,7 +179,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
           )}
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isSessionLoading}
             className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-[#1F4630] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#14301F] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isSubmitting
@@ -163,7 +191,7 @@ export function ListingPurchasePanel({ listingId, price, isAvailable }: Purchase
           </p>
         </form>
       ) : (
-        <p className="mt-5 rounded-2xl bg-[#F7F3EA] p-4 text-sm text-[#14301F]/70">
+        <p className="mt-5 rounded-2xl bg-white p-4 text-sm text-[#14301F]/70">
           This listing is no longer available for purchase.
         </p>
       )}
